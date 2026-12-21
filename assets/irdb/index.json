@@ -1,0 +1,40 @@
+{
+  "Air Conditioner": {
+   "Fedders": ["Fedders_Universal.csv"],
+   "Friedrich": ["Friedrich_Universal.csv"],
+   "Samsung": ["Samsung_Universal.csv"]
+  },
+  "Projector": {
+    "BenQ": ["BenQ_Universal.csv"],
+    "Epson": ["Epson_Universal.csv"],
+    "InFocus": ["InFocus_Modern.csv", "InFocus_Legacy.csv", "InFocus_Ultraportable.csv"],
+    "JVC": ["JVC_Universal.csv"],
+    "NEC": ["NEC_Universal.csv", "NEC_Professional.csv"],
+    "Optoma": ["Optoma_Universal.csv"],
+    "Panasonic": ["Panasonic_Universal.csv"],
+    "Sharp": ["Sharp_Alt_NEC.csv"],
+    "Sony": ["Sony_Universal.csv"]
+  },
+  "TV": {
+    "AOC": ["AOC_Universal.csv"],
+    "Apple": ["Apple_Universal.csv"],
+    "Hitachi": ["Hitachi_Universal.csv", "Hitachi_Modern_Vestel.csv"],
+    "Insignia": ["Insignia_Universal.csv"],
+    "JVC": ["JVC_Universal.csv"],
+    "Konka": ["Konka_Universal.csv"],
+    "LG": ["LG_Universal.csv"],
+    "Magnavox": ["Magnavox_Universal.csv", "Magnavox_Legacy.csv"],
+    "NEC": ["NEC_Universal.csv", "NEC_Monitor_Legacy.csv"],
+    "Panasonic": ["Panasonic_Universal.csv"],
+    "Philips": ["Philips_Universal.csv"],
+    "RCA": ["RCA_Universal.csv", "RCA_Legacy.csv"],
+    "Roku": ["Roku_Universal.csv"],
+    "Samsung": ["Samsung_Universal.csv"],
+    "Sharp": ["Sharp_Universal.csv"],
+    "Sony": ["Sony_Universal.csv"],
+    "TCL": ["TCL_Universal.csv"],
+    "Toshiba": ["Toshiba_Universal.csv", "Toshiba_Specialty.csv"],
+    "ViewSonic": ["ViewSonic_Universal.csv"],
+    "Vizio": ["Vizio_Universal.csv"]
+  }
+}

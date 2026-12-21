@@ -1,8 +1,8 @@
-// import 'dart:io';
+import 'models/device_profile.dart';
+import 'models/ir_command.dart';
+import 'repositories/device_repository.dart';
 
 import 'package:flutter/material.dart';
-import 'dart:async' show Future;
-import 'package:flutter/services.dart' show rootBundle;
 
 void main() {
   runApp(const URemoteApp());
@@ -29,7 +29,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double buttonSize = MediaQuery.of(context).size.width / 2 - 24;
+    final double buttonSize = (
+      MediaQuery.of(context).size.width / 2 - 24
+    ).clamp(120.0, 180.0).toDouble();
 
     return Scaffold(
       appBar: AppBar(
@@ -42,7 +44,8 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
       body: Container(
-        color: const Color(0xFF222222), // Replace with your desired hex color
+      color: const Color(0xFF222222),
+      child: SingleChildScrollView(
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -90,6 +93,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -129,89 +133,253 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class BrandScreen extends StatefulWidget {
+
+class BrandScreen extends StatelessWidget {
   final String deviceName;
 
-  const BrandScreen({super.key, required this.deviceName});
-
-  @override
-  State<BrandScreen> createState() => _BrandScreenState();
-}
-
-class _BrandScreenState extends State<BrandScreen> {
-  List<String> brands = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadBrands(widget.deviceName);
-  }
-
-  Future<void> _loadBrands(String deviceName) async {
-    final brandsList = await _loadBrandList(deviceName);
-    setState(() {
-      brands = brandsList;
-    });
-  }
-
-  Future<List<String>> _loadBrandList(String deviceName) async {
-    String fileName = 'assets/brands_${deviceName.toLowerCase()}.txt';
-    String brandsText = await rootBundle.loadString(fileName);
-    List<String> brandLines = brandsText.split('\n').where((line) => line.trim().isNotEmpty).toList();
-    return brandLines;
-  }
+  const BrandScreen({
+    super.key,
+    required this.deviceName,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false, //  back button
-        backgroundColor: const Color(0xFF222222), // Set AppBar color
-        iconTheme: const IconThemeData(color: Colors.white), // Set back button color
+        backgroundColor: const Color(0xFF222222),
         title: const Text(
-          'Select Brand', // Display deviceName and brand in title
-          style: TextStyle(color: Colors.white), // Set AppBar text color
+          'Select Brand',
+          style: TextStyle(color: Colors.white),
         ),
         centerTitle: true,
       ),
-      body: Container(
-        color: const Color(0xFF222222), // Custom background color
-        child: Center(
-          child: brands.isEmpty
-              ? const CircularProgressIndicator() // Show loading indicator while brands are loading
-              : ListView.builder(
-                  itemCount: brands.length,
-                  itemBuilder: (context, index) {
-                    String brand = brands[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-                      child: ElevatedButton(
-                        onPressed: () {
-                          _navigateToDeviceControl(context, brand); // Navigate to device control with selected brand
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF454545), // Button background color
-                          foregroundColor: Colors.white, // Button text color
-                          padding: const EdgeInsets.all(16.0),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-                        ),
-                        child: Text(
-                          brand, // Display brand name on button
-                          style: const TextStyle(fontSize: 18.0),
-                        ),
-                      ),
-                    );
-                  },
+      backgroundColor: const Color(0xFF222222),
+      body: FutureBuilder<List<String>>(
+        future: DeviceRepository.instance.getBrands(deviceName),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Failed to load brands:\n${snapshot.error}',
+                style: const TextStyle(color: Colors.white),
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+
+          final brands = snapshot.data ?? [];
+
+          if (brands.isEmpty) {
+            return const Center(
+              child: Text(
+                'No brands available.',
+                style: TextStyle(color: Colors.white),
+              ),
+            );
+          }
+
+          return ListView.builder(
+            itemCount: brands.length,
+            itemBuilder: (context, index) {
+              final brand = brands[index];
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 16,
                 ),
-        ),
+                child: ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      final profiles =
+                          await DeviceRepository.instance.getProfiles(
+                        deviceName,
+                        brand,
+                      );
+
+                      if (!context.mounted) return;
+
+                      if (profiles.length == 1) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CommandListScreen(
+                              profile: profiles.first,
+                            ),
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProfileScreen(
+                              profiles: profiles,
+                            ),
+                          ),
+                        );
+                      }
+                    } catch (error) {
+                      if (!context.mounted) return;
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Could not load profiles: $error'),
+                        ),
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF454545),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.all(16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    brand,
+                    style: const TextStyle(fontSize: 18),
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
+}
 
-  void _navigateToDeviceControl(BuildContext context, String selectedBrand) {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => DeviceControl(deviceName: widget.deviceName, brand: selectedBrand)),
+class ProfileScreen extends StatelessWidget {
+  final List<DeviceProfile> profiles;
+
+  const ProfileScreen({
+    super.key,
+    required this.profiles,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF222222),
+        title: const Text(
+          'Select Profile',
+          style: TextStyle(color: Colors.white),
+        ),
+        centerTitle: true,
+      ),
+      backgroundColor: const Color(0xFF222222),
+      body: ListView.builder(
+        itemCount: profiles.length,
+        itemBuilder: (context, index) {
+          final profile = profiles[index];
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: 8,
+              horizontal: 16,
+            ),
+            child: ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CommandListScreen(
+                      profile: profile,
+                    ),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF454545),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.all(16),
+              ),
+              child: Text(
+                profile.displayName,
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class CommandListScreen extends StatelessWidget {
+  final DeviceProfile profile;
+
+  const CommandListScreen({
+    super.key,
+    required this.profile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF222222),
+        title: Text(
+          '${profile.brand} Commands',
+          style: const TextStyle(color: Colors.white),
+        ),
+        centerTitle: true,
+      ),
+      backgroundColor: const Color(0xFF222222),
+      body: FutureBuilder<List<IrCommand>>(
+        future: DeviceRepository.instance.getCommands(profile),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Failed to load commands:\n${snapshot.error}',
+                  style: const TextStyle(color: Colors.white),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+
+          final commands = snapshot.data ?? [];
+
+          return ListView.builder(
+            itemCount: commands.length,
+            itemBuilder: (context, index) {
+              final command = commands[index];
+
+              return ListTile(
+                title: Text(
+                  command.functionName,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                subtitle: Text(
+                  '${command.protocol} | '
+                  'Device: ${command.device} | '
+                  'Subdevice: ${command.subdevice} | '
+                  'Function: ${command.function}',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
