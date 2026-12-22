@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.uremote_app"
+    namespace = "np.com.acb.uremote"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.uremote_app"
+        applicationId = "np.com.acb.uremote"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

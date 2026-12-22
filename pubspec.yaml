@@ -1,4 +1,4 @@
-name: uremote_app
+name: uremote
 description: "A Flutter IR Remote Project"
 
 publish_to: 'none'

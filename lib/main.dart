@@ -1,6 +1,7 @@
 import 'models/device_profile.dart';
 import 'models/ir_command.dart';
 import 'repositories/device_repository.dart';
+import 'services/remote_command_mapper.dart';
 
 import 'package:flutter/material.dart';
 
@@ -209,7 +210,7 @@ class BrandScreen extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => CommandListScreen(
+                            builder: (_) => DeviceControl(
                               profile: profiles.first,
                             ),
                           ),
@@ -291,7 +292,7 @@ class ProfileScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => CommandListScreen(
+                    builder: (_) => DeviceControl(
                       profile: profile,
                     ),
                   ),
@@ -404,22 +405,49 @@ class MyDevicesScreen extends StatelessWidget {
               myDevices[index],
               style: const TextStyle(color: Colors.white),
             ),
-             onTap: () {
-              // Parse the device type and brand from the myDevices item
-              List<String> parts = myDevices[index].split(' - ');
-              String deviceType = parts[0];
-              String brand = parts[1];
+            onTap: () async {
+              final parts = myDevices[index].split(' - ');
 
-              // Navigate to the relevant device control screen
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => DeviceControl(
-                    deviceName: deviceType,
-                    brand: brand,
-                  ),
-                ),
-              );
+              if (parts.length != 2) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Invalid saved device entry.')),
+                );
+                return;
+              }
+
+              final deviceType = parts[0];
+              final brand = parts[1];
+
+              try {
+                final profiles = await DeviceRepository.instance.getProfiles(
+                  deviceType,
+                  brand,
+                );
+
+                if (!context.mounted) return;
+
+                if (profiles.length == 1) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DeviceControl(profile: profiles.first),
+                    ),
+                  );
+                } else {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ProfileScreen(profiles: profiles),
+                    ),
+                  );
+                }
+              } catch (error) {
+                if (!context.mounted) return;
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Could not open device: $error')),
+                );
+              }
             },
           );
         },
@@ -454,35 +482,83 @@ class MyDevicesManager {
 }
 
 class DeviceControl extends StatelessWidget {
-  final String deviceName;
-  final String brand;
+  final DeviceProfile profile;
 
-  const DeviceControl({required this.deviceName, required this.brand, super.key});
+  const DeviceControl({
+    required this.profile,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<List<IrCommand>>(
+      future: DeviceRepository.instance.getCommands(profile),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-    switch (deviceName) {
-      case 'TV':
-        return TVControlScreen(brand: brand);
-      case 'Air Conditioner':
-        return AirConditionerControlScreen(brand: brand);
-      case 'Projector':
-        return ProjectorControlScreen(brand: brand);
-        /*
-      case 'Custom Devices':
-        return CustomDeviceControlScreen(brand: brand);
-      */
-      default:
-        return Container(); // Handle unknown device types or fallback
-      }
-    }
+        if (snapshot.hasError) {
+          return Scaffold(
+            appBar: AppBar(title: Text(profile.displayName)),
+            body: Center(
+              child: Text('Failed to load commands: ${snapshot.error}'),
+            ),
+          );
+        }
+
+        final commands = snapshot.data;
+
+        if (commands == null || commands.isEmpty) {
+          return const Scaffold(
+            body: Center(child: Text('No commands found for this profile.')),
+          );
+        }
+
+        final mapper = RemoteCommandMapper(commands);
+
+        switch (profile.category) {
+          case 'TV':
+            return TVControlScreen(
+              profile: profile,
+              mapper: mapper,
+            );
+
+          case 'Air Conditioner':
+            return AirConditionerControlScreen(
+              profile: profile,
+              mapper: mapper,
+            );
+
+          case 'Projector':
+            return ProjectorControlScreen(
+              profile: profile,
+              mapper: mapper,
+            );
+
+          default:
+            return Scaffold(
+              body: Center(
+                child: Text('Unsupported category: ${profile.category}'),
+              ),
+            );
+        }
+      },
+    );
+  }
 }
 
 class TVControlScreen extends StatefulWidget {
-  final String brand;
+  final DeviceProfile profile;
+  final RemoteCommandMapper mapper;
 
-  const TVControlScreen({required this.brand, super.key});
+  const TVControlScreen({
+    required this.profile,
+    required this.mapper,
+    super.key,
+  });
 
   @override
   State<TVControlScreen> createState() => _TVControlScreenState();
@@ -495,7 +571,7 @@ class _TVControlScreenState extends State<TVControlScreen> {
     @override
     void initState() {
       super.initState();
-      deviceBrandCombo = 'TV - ${widget.brand}';
+      deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
     }
 
     @override
@@ -612,12 +688,18 @@ class _TVControlScreenState extends State<TVControlScreen> {
 }
 
 class AirConditionerControlScreen extends StatefulWidget {
-  final String brand;
+  final DeviceProfile profile;
+  final RemoteCommandMapper mapper;
 
-  const AirConditionerControlScreen({required this.brand, super.key});
+  const AirConditionerControlScreen({
+    required this.profile,
+    required this.mapper,
+    super.key,
+  });
 
   @override
-  State<AirConditionerControlScreen> createState() => _AirConditionerControlScreenState();
+  State<AirConditionerControlScreen> createState() =>
+      _AirConditionerControlScreenState();
 }
 
 class _AirConditionerControlScreenState extends State<AirConditionerControlScreen> {
@@ -627,7 +709,7 @@ class _AirConditionerControlScreenState extends State<AirConditionerControlScree
   @override
   void initState() {
     super.initState();
-    deviceBrandCombo = 'Air Conditioner - ${widget.brand}';
+    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
   }
 
   @override
@@ -721,12 +803,18 @@ class _AirConditionerControlScreenState extends State<AirConditionerControlScree
 }
 
 class ProjectorControlScreen extends StatefulWidget {
-  final String brand;
+  final DeviceProfile profile;
+  final RemoteCommandMapper mapper;
 
-  const ProjectorControlScreen({required this.brand, super.key});
+  const ProjectorControlScreen({
+    required this.profile,
+    required this.mapper,
+    super.key,
+  });
 
   @override
-  State<ProjectorControlScreen> createState() => _ProjectorControlScreenState();
+  State<ProjectorControlScreen> createState() =>
+      _ProjectorControlScreenState();
 }
 
 class _ProjectorControlScreenState extends State<ProjectorControlScreen> {
@@ -736,7 +824,7 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen> {
     @override
     void initState() {
       super.initState();
-      deviceBrandCombo = 'Projector - ${widget.brand}';
+      deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
     }
 
     @override
