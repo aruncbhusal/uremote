@@ -2,11 +2,40 @@ import 'models/device_profile.dart';
 import 'models/ir_command.dart';
 import 'repositories/device_repository.dart';
 import 'services/remote_command_mapper.dart';
+import 'services/ir_hardware_service.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  _checkIrHardware();
+
   runApp(const URemoteApp());
+}
+
+Future<void> _checkIrHardware() async {
+  final irService = IrHardwareService();
+
+  try {
+    final capabilities = await irService.getCapabilities();
+
+    debugPrint('========== IR HARDWARE DIAGNOSTICS ==========');
+    debugPrint('IR service available: ${capabilities.serviceAvailable}');
+    debugPrint('IR emitter detected: ${capabilities.hasIrEmitter}');
+    debugPrint('Carrier frequency ranges:');
+
+    for (final range in capabilities.carrierFrequencyRanges) {
+      debugPrint('  $range');
+    }
+
+    debugPrint('==============================================');
+  } on PlatformException catch (e) {
+    debugPrint('IR platform error: ${e.code}: ${e.message}');
+  } catch (e) {
+    debugPrint('IR diagnostic failed: $e');
+  }
 }
 
 class URemoteApp extends StatelessWidget {
