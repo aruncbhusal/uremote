@@ -574,6 +574,21 @@ class _TVControlScreenState extends State<TVControlScreen> {
       deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
     }
 
+    void _handleAction(RemoteAction action) {
+      final command = widget.mapper.resolve(action);
+
+      final message = command == null
+          ? 'Unsupported command: ${action.name}'
+          : 'Resolved: ${command.functionName} (${command.protocol})';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+
     @override
     Widget build(BuildContext context) {
 
@@ -619,8 +634,22 @@ class _TVControlScreenState extends State<TVControlScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildCircularButton(context, circularButtonSize, 'Power', Icons.power_settings_new, Colors.red),
-                    _buildCircularButton(context, circularButtonSize, 'Mute', Icons.volume_off, Colors.white),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Power',
+                      Icons.power_settings_new,
+                      Colors.red,
+                      onPressed: () => _handleAction(RemoteAction.power),
+                    ),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Mute',
+                      Icons.volume_off,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.mute),
+                    ),
                   ],
                 ),
               ),
@@ -628,11 +657,42 @@ class _TVControlScreenState extends State<TVControlScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildCapsuleButton(context, capsuleButtonWidth, capsuleButtonHeight, 'Volume Up', Icons.volume_up, 'Volume Down', Icons.volume_down, Colors.white),
+                  _buildCapsuleButton(
+                    context,
+                    capsuleButtonWidth,
+                    capsuleButtonHeight,
+                    'Volume Up',
+                    Icons.volume_up,
+                    'Volume Down',
+                    Icons.volume_down,
+                    Colors.white,
+                    onPressed1: () => _handleAction(RemoteAction.volumeUp),
+                    onPressed2: () => _handleAction(RemoteAction.volumeDown),
+                  ),
                   const SizedBox(width: 20.0),
-                  _buildConcentricCircleButton(context, 140.0, Colors.white),
+                  _buildConcentricCircleButton(
+                    context,
+                    140.0,
+                    Colors.white,
+                    onUp: () => _handleAction(RemoteAction.up),
+                    onDown: () => _handleAction(RemoteAction.down),
+                    onLeft: () => _handleAction(RemoteAction.left),
+                    onRight: () => _handleAction(RemoteAction.right),
+                    onSelect: () => _handleAction(RemoteAction.select),
+                  ),
                   const SizedBox(width: 20.0),
-                  _buildCapsuleButton(context, capsuleButtonWidth, capsuleButtonHeight, 'Channel Up', Icons.arrow_upward, 'Channel Down', Icons.arrow_downward, Colors.white),
+                  _buildCapsuleButton(
+                    context,
+                    capsuleButtonWidth,
+                    capsuleButtonHeight,
+                    'Channel Up',
+                    Icons.arrow_upward,
+                    'Channel Down',
+                    Icons.arrow_downward,
+                    Colors.white,
+                    onPressed1: () => _handleAction(RemoteAction.channelUp),
+                    onPressed2: () => _handleAction(RemoteAction.channelDown),
+                  ),
                 ],
               ),
               const SizedBox(height: 20.0),
@@ -641,10 +701,38 @@ class _TVControlScreenState extends State<TVControlScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildCircularButton(context, circularButtonSize, 'Back', Icons.keyboard_backspace_rounded , Colors.white),
-                    _buildCircularButton(context, circularButtonSize, 'Source', Icons.screen_share_rounded , Colors.white),
-                    _buildCircularButton(context, circularButtonSize, 'Menu', Icons.menu , Colors.white),
-                    _buildCircularButton(context, circularButtonSize, 'Home', Icons.home , Colors.white),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Back',
+                      Icons.keyboard_backspace_rounded,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.back),
+                    ),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Source',
+                      Icons.screen_share_rounded,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.source),
+                    ),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Menu',
+                      Icons.menu,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.menu),
+                    ),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Home',
+                      Icons.home,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.home),
+                    ),
                   ],
                 ),
               ),
@@ -687,6 +775,7 @@ class _TVControlScreenState extends State<TVControlScreen> {
   }
 }
 
+
 class AirConditionerControlScreen extends StatefulWidget {
   final DeviceProfile profile;
   final RemoteCommandMapper mapper;
@@ -702,97 +791,219 @@ class AirConditionerControlScreen extends StatefulWidget {
       _AirConditionerControlScreenState();
 }
 
-class _AirConditionerControlScreenState extends State<AirConditionerControlScreen> {
-  
+class _AirConditionerControlScreenState
+    extends State<AirConditionerControlScreen> {
   late String deviceBrandCombo;
 
   @override
   void initState() {
     super.initState();
-    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
+    deviceBrandCombo =
+        '${widget.profile.category} - ${widget.profile.brand}';
+  }
+
+  void _handleAction(RemoteAction action) {
+    final command = widget.mapper.resolve(action);
+
+    final message = command == null
+        ? 'Unsupported command: ${action.name}'
+        : 'Resolved: ${command.functionName} (${command.protocol})';
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final double buttonWidth = (MediaQuery.of(context).size.width - 60) / 3;
+    final double buttonWidth =
+        (MediaQuery.of(context).size.width - 60) / 3;
     const double buttonHeight = 50.0;
 
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false, // Disable back button
-        backgroundColor: const Color(0xFF222222), // Custom app bar color
+        automaticallyImplyLeading: false,
+        backgroundColor: const Color(0xFF222222),
         title: Text(
-          'Control $deviceBrandCombo', // Title with brand name
-          style: const TextStyle(color: Colors.white), // Text color
+          'Control $deviceBrandCombo',
+          style: const TextStyle(color: Colors.white),
         ),
         centerTitle: true,
         actions: [
           IconButton(
             icon: Icon(
-              MyDevicesManager().isFavorite(deviceBrandCombo) ? Icons.favorite : Icons.favorite_border,
-              color: MyDevicesManager().isFavorite(deviceBrandCombo) ? Colors.red : Colors.white,
+              MyDevicesManager().isFavorite(deviceBrandCombo)
+                  ? Icons.favorite
+                  : Icons.favorite_border,
+              color: MyDevicesManager().isFavorite(deviceBrandCombo)
+                  ? Colors.red
+                  : Colors.white,
             ),
             onPressed: () {
               setState(() {
                 MyDevicesManager().toggleFavorite(deviceBrandCombo);
-            });
-            }
+              });
+            },
           ),
         ],
       ),
       body: Container(
-        color: const Color(0xFF222222), // Custom background color
+        color: const Color(0xFF222222),
         padding: const EdgeInsets.symmetric(horizontal: 20.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             const SizedBox(height: 20.0),
+
+            // Power
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildCircularButton(context, buttonWidth/2, 'Power', Icons.power_settings_new, Colors.red), // Power button
+                _buildCircularButton(
+                  context,
+                  buttonWidth / 2,
+                  'Power',
+                  Icons.power_settings_new,
+                  Colors.red,
+                  onPressed: () =>
+                      _handleAction(RemoteAction.power),
+                ),
               ],
             ),
+
             const SizedBox(height: 20.0),
+
+            // Mode, Set, Temperature, Fan and OK
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildCircularButton(context, buttonWidth / 2, 'Mode', Icons.ac_unit, Colors.white), // Example button
-                  const SizedBox(height: 8.0),
-                  _buildCircularButton(context, buttonWidth / 2, 'Set', Icons.settings, Colors.white), // Example button
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildCircularButton(
+                      context,
+                      buttonWidth / 2,
+                      'Mode',
+                      Icons.ac_unit,
+                      Colors.white,
+                      onPressed: () =>
+                          _handleAction(RemoteAction.mode),
+                    ),
+                    const SizedBox(height: 8.0),
+                    _buildCircularButton(
+                      context,
+                      buttonWidth / 2,
+                      'Set',
+                      Icons.settings,
+                      Colors.white,
+                      onPressed: () =>
+                          _handleAction(RemoteAction.select),
+                    ),
                   ],
                 ),
-            _buildCapsuleButton(context, buttonWidth / 2 + 20.0, buttonHeight * 4, 'Temperature Up', Icons.arrow_drop_up, 'Temperature Down', Icons.arrow_drop_down, Colors.white,
+
+                _buildCapsuleButton(
+                  context,
+                  buttonWidth / 2 + 20.0,
+                  buttonHeight * 4,
+                  'Temperature Up',
+                  Icons.arrow_drop_up,
+                  'Temperature Down',
+                  Icons.arrow_drop_down,
+                  Colors.white,
+                  onPressed1: () =>
+                      _handleAction(RemoteAction.temperatureUp),
+                  onPressed2: () =>
+                      _handleAction(RemoteAction.temperatureDown),
                 ),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildCircularButton(context, buttonWidth / 2, 'Fan', Icons.air, Colors.white), // Example button
-                  const SizedBox(height: 8.0),
-                  _buildCircularButton(context, buttonWidth / 2, 'OK', Icons.check, Colors.white), // Example button
+
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildCircularButton(
+                      context,
+                      buttonWidth / 2,
+                      'Fan',
+                      Icons.air,
+                      Colors.white,
+                      onPressed: () =>
+                          _handleAction(RemoteAction.fanSpeed),
+                    ),
+                    const SizedBox(height: 8.0),
+                    _buildCircularButton(
+                      context,
+                      buttonWidth / 2,
+                      'OK',
+                      Icons.check,
+                      Colors.white,
+                      onPressed: () =>
+                          _handleAction(RemoteAction.select),
+                    ),
                   ],
                 ),
-            ],
-          ),
-            const SizedBox(height: 20.0),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildRoundedRectangularButton(context, buttonWidth*1.5, buttonHeight, 'Timer On', Icons.timer, Colors.white), // Timer On button
-                const SizedBox(width: 20.0),
-                _buildRoundedRectangularButton(context, buttonWidth*1.5, buttonHeight, 'Timer Off', Icons.timer_off, Colors.white), // Timer Off button
               ],
             ),
+
             const SizedBox(height: 20.0),
+
+            // Timer controls
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildRoundedRectangularButton(context, buttonWidth*1.5, buttonHeight, 'H. Swing', Icons.compare_arrows_sharp, Colors.white), // Timer On button
+                _buildRoundedRectangularButton(
+                  context,
+                  buttonWidth * 1.5,
+                  buttonHeight,
+                  'Timer On',
+                  Icons.timer,
+                  Colors.white,
+                  onPressed: () =>
+                      _handleAction(RemoteAction.timerOn),
+                ),
                 const SizedBox(width: 20.0),
-                _buildRoundedRectangularButton(context, buttonWidth*1.5, buttonHeight, 'V. Swing', Icons.keyboard_double_arrow_up_sharp, Colors.white), // Timer Off button
+                _buildRoundedRectangularButton(
+                  context,
+                  buttonWidth * 1.5,
+                  buttonHeight,
+                  'Timer Off',
+                  Icons.timer_off,
+                  Colors.white,
+                  onPressed: () =>
+                      _handleAction(RemoteAction.timerOff),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20.0),
+
+            // Swing controls
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildRoundedRectangularButton(
+                  context,
+                  buttonWidth * 1.5,
+                  buttonHeight,
+                  'H. Swing',
+                  Icons.compare_arrows_sharp,
+                  Colors.white,
+                  onPressed: () =>
+                      _handleAction(RemoteAction.swing),
+                ),
+                const SizedBox(width: 20.0),
+                _buildRoundedRectangularButton(
+                  context,
+                  buttonWidth * 1.5,
+                  buttonHeight,
+                  'V. Swing',
+                  Icons.keyboard_double_arrow_up_sharp,
+                  Colors.white,
+                  onPressed: () =>
+                      _handleAction(RemoteAction.swing),
+                ),
               ],
             ),
           ],
@@ -801,6 +1012,7 @@ class _AirConditionerControlScreenState extends State<AirConditionerControlScree
     );
   }
 }
+
 
 class ProjectorControlScreen extends StatefulWidget {
   final DeviceProfile profile;
@@ -817,46 +1029,68 @@ class ProjectorControlScreen extends StatefulWidget {
       _ProjectorControlScreenState();
 }
 
-class _ProjectorControlScreenState extends State<ProjectorControlScreen> {
+class _ProjectorControlScreenState
+    extends State<ProjectorControlScreen> {
+  late String deviceBrandCombo;
 
-    late String deviceBrandCombo;
+  @override
+  void initState() {
+    super.initState();
+    deviceBrandCombo =
+        '${widget.profile.category} - ${widget.profile.brand}';
+  }
 
-    @override
-    void initState() {
-      super.initState();
-      deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
-    }
+  void _handleAction(RemoteAction action) {
+    final command = widget.mapper.resolve(action);
 
-    @override
-    Widget build(BuildContext context) {
+    final message = command == null
+        ? 'Unsupported command: ${action.name}'
+        : 'Resolved: ${command.functionName} (${command.protocol})';
 
-      const double circularButtonSize = 64.0;
-      const double capsuleButtonWidth = 80.0;
-      const double capsuleButtonHeight = 160.0;
-      final double roundedRectangularButtonWidth= (MediaQuery.of(context).size.width - 60) / 3;
-      const double roundedRectangularButtonHeight = 50.0;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const double circularButtonSize = 64.0;
+    const double capsuleButtonWidth = 80.0;
+    const double capsuleButtonHeight = 160.0;
+
+    final double roundedRectangularButtonWidth =
+        (MediaQuery.of(context).size.width - 60) / 3;
+
+    const double roundedRectangularButtonHeight = 50.0;
 
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false, //  back button
-        backgroundColor: const Color(0xFF222222), // Set AppBar color
-        iconTheme: const IconThemeData(color: Colors.white), // Set back button color
+        automaticallyImplyLeading: false,
+        backgroundColor: const Color(0xFF222222),
+        iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          'Control $deviceBrandCombo', // Display deviceName and brand in title
-          style: const TextStyle(color: Colors.white), // Set AppBar text color
+          'Control $deviceBrandCombo',
+          style: const TextStyle(color: Colors.white),
         ),
         centerTitle: true,
         actions: [
           IconButton(
             icon: Icon(
-              MyDevicesManager().isFavorite(deviceBrandCombo) ? Icons.favorite : Icons.favorite_border,
-              color: MyDevicesManager().isFavorite(deviceBrandCombo) ? Colors.red : Colors.white,
+              MyDevicesManager().isFavorite(deviceBrandCombo)
+                  ? Icons.favorite
+                  : Icons.favorite_border,
+              color: MyDevicesManager().isFavorite(deviceBrandCombo)
+                  ? Colors.red
+                  : Colors.white,
             ),
             onPressed: () {
               setState(() {
                 MyDevicesManager().toggleFavorite(deviceBrandCombo);
-            });
-            }
+              });
+            },
           ),
         ],
       ),
@@ -867,74 +1101,179 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
+              // Power, volume and navigation controls
               Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-              Column(
-                  children: [
-                    _buildCircularButton(context, circularButtonSize, 'Power', Icons.power_settings_new, Colors.blue),
-                    const SizedBox(height: 16),
-                    _buildCircularButton(context, circularButtonSize, 'Mute', Icons.volume_off, Colors.white),
-                  ],
-              ),
-            _buildCapsuleButton(
-                context,
-                capsuleButtonWidth,
-                capsuleButtonHeight,
-                'Volume Up',
-                Icons.volume_up,
-                'Volume Down',
-                Icons.volume_down,
-                Colors.white,
-                ),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                    _buildCircularButton(context, circularButtonSize, 'Back', Icons.keyboard_backspace_rounded , Colors.white),
-                    const SizedBox(height: 16),
-                    _buildCircularButton(context, circularButtonSize, 'Home', Icons.home_filled , Colors.white),
-                  ],
-                ),
-            ],
-          ),
+                  Column(
+                    children: [
+                      _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Power',
+                        Icons.power_settings_new,
+                        Colors.blue,
+                        onPressed: () =>
+                            _handleAction(RemoteAction.power),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Mute',
+                        Icons.volume_off,
+                        Colors.white,
+                        onPressed: () =>
+                            _handleAction(RemoteAction.mute),
+                      ),
+                    ],
+                  ),
+
+                  _buildCapsuleButton(
+                    context,
+                    capsuleButtonWidth,
+                    capsuleButtonHeight,
+                    'Volume Up',
+                    Icons.volume_up,
+                    'Volume Down',
+                    Icons.volume_down,
+                    Colors.white,
+                    onPressed1: () =>
+                        _handleAction(RemoteAction.volumeUp),
+                    onPressed2: () =>
+                        _handleAction(RemoteAction.volumeDown),
+                  ),
+
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Back',
+                        Icons.keyboard_backspace_rounded,
+                        Colors.white,
+                        onPressed: () =>
+                            _handleAction(RemoteAction.exit),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Home',
+                        Icons.home_filled,
+                        Colors.white,
+                        onPressed: () =>
+                            _handleAction(RemoteAction.home),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
               const SizedBox(height: 20.0),
+
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-
-                  ],
+                  children: [],
                 ),
               ),
+
               const SizedBox(height: 20.0),
+
+              // Directional pad
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildConcentricCircleButton(context, 240.0, Colors.white),
+                  _buildConcentricCircleButton(
+                    context,
+                    240.0,
+                    Colors.white,
+                    onUp: () =>
+                        _handleAction(RemoteAction.up),
+                    onDown: () =>
+                        _handleAction(RemoteAction.down),
+                    onLeft: () =>
+                        _handleAction(RemoteAction.left),
+                    onRight: () =>
+                        _handleAction(RemoteAction.right),
+                    onSelect: () =>
+                        _handleAction(RemoteAction.select),
+                  ),
                 ],
               ),
+
               const SizedBox(height: 20.0),
+
+              // Menu and Source
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildCircularButton(context, circularButtonSize, 'Menu', Icons.menu , Colors.white),
-                    _buildCircularButton(context, circularButtonSize, 'Source', Icons.electrical_services_rounded , Colors.white),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Menu',
+                      Icons.menu,
+                      Colors.white,
+                      onPressed: () =>
+                          _handleAction(RemoteAction.menu),
+                    ),
+                    _buildCircularButton(
+                      context,
+                      circularButtonSize,
+                      'Source',
+                      Icons.electrical_services_rounded,
+                      Colors.white,
+                      onPressed: () =>
+                          _handleAction(RemoteAction.source),
+                    ),
                   ],
                 ),
               ),
+
               const SizedBox(height: 20.0),
+
+              // Media controls
               Wrap(
                 spacing: 10.0,
                 runSpacing: 10.0,
                 alignment: WrapAlignment.center,
                 children: [
-                  _buildRoundedRectangularButton(context, roundedRectangularButtonWidth, roundedRectangularButtonHeight, 'Rewind', Icons.fast_rewind_sharp, Colors.white),
-                  _buildRoundedRectangularButton(context, roundedRectangularButtonWidth, roundedRectangularButtonHeight, 'Play/Pause', Icons.pause, Colors.white),
-                  _buildRoundedRectangularButton(context, roundedRectangularButtonWidth, roundedRectangularButtonHeight, 'Forward', Icons.fast_forward_sharp, Colors.white),
-                ]
+                  _buildRoundedRectangularButton(
+                    context,
+                    roundedRectangularButtonWidth,
+                    roundedRectangularButtonHeight,
+                    'Rewind',
+                    Icons.fast_rewind_sharp,
+                    Colors.white,
+                    onPressed: () =>
+                        _handleAction(RemoteAction.rewind),
+                  ),
+                  _buildRoundedRectangularButton(
+                    context,
+                    roundedRectangularButtonWidth,
+                    roundedRectangularButtonHeight,
+                    'Play/Pause',
+                    Icons.pause,
+                    Colors.white,
+                    onPressed: () =>
+                        _handleAction(RemoteAction.play),
+                  ),
+                  _buildRoundedRectangularButton(
+                    context,
+                    roundedRectangularButtonWidth,
+                    roundedRectangularButtonHeight,
+                    'Forward',
+                    Icons.fast_forward_sharp,
+                    Colors.white,
+                    onPressed: () =>
+                        _handleAction(RemoteAction.forward),
+                  ),
+                ],
               ),
             ],
           ),
@@ -943,39 +1282,7 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen> {
     );
   }
 }
-/*
-class CustomDeviceControlScreen extends StatelessWidget {
 
-  final String brand;
-
-  const CustomDeviceControlScreen({required this.brand, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false, //  back button
-        backgroundColor: const Color(0xFF222222), // Set AppBar color
-        iconTheme: const IconThemeData(color: Colors.white), // Set back button color
-        title: const Text(
-          'Control', // Display deviceName and brand in title
-          style: TextStyle(color: Colors.white), // Set AppBar text color
-        ),
-        centerTitle: true,
-      ),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            // Add specific controls for TV here
-            Text('Controls Here'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-*/
 void _showKeypad(BuildContext context) {
 showModalBottomSheet(
   context: context,
@@ -1044,16 +1351,21 @@ String getLabel(int number) {
   }
 }
 
-Widget _buildCircularButton(BuildContext context, double size, String label, IconData icon, Color color) {
+Widget _buildCircularButton(
+  BuildContext context,
+  double size,
+  String label,
+  IconData icon,
+  Color color, {
+  VoidCallback? onPressed,
+}) {
   return Column(
     children: [
       SizedBox(
         width: size,
         height: size,
         child: ElevatedButton(
-          onPressed: () {
-            // Add functionality for each button
-          },
+          onPressed: onPressed,
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.all(8.0),
             shape: const CircleBorder(),
@@ -1069,7 +1381,18 @@ Widget _buildCircularButton(BuildContext context, double size, String label, Ico
   );
 }
 
-Widget _buildCapsuleButton(BuildContext context, double width, double height, String label1, IconData icon1, String label2, IconData icon2, Color color) {
+Widget _buildCapsuleButton(
+  BuildContext context,
+  double width,
+  double height,
+  String label1,
+  IconData icon1,
+  String label2,
+  IconData icon2,
+  Color color, {
+  VoidCallback? onPressed1,
+  VoidCallback? onPressed2,
+}) {
   return Column(
     children: [
       Text(label1, style: TextStyle(color: color)),
@@ -1078,13 +1401,13 @@ Widget _buildCapsuleButton(BuildContext context, double width, double height, St
         width: width,
         height: height / 2,
         child: ElevatedButton(
-          onPressed: () {
-            // Add functionality for top button
-          },
+          onPressed: onPressed1,
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.all(8.0),
             shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(30.0)),
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(30.0),
+              ),
             ),
             backgroundColor: const Color(0xFF454545),
             foregroundColor: color,
@@ -1096,13 +1419,13 @@ Widget _buildCapsuleButton(BuildContext context, double width, double height, St
         width: width,
         height: height / 2,
         child: ElevatedButton(
-          onPressed: () {
-            // Add functionality for bottom button
-          },
+          onPressed: onPressed2,
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.all(8.0),
             shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.0)),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(30.0),
+              ),
             ),
             backgroundColor: const Color(0xFF454545),
             foregroundColor: color,
@@ -1116,60 +1439,79 @@ Widget _buildCapsuleButton(BuildContext context, double width, double height, St
   );
 }
 
-Widget _buildConcentricCircleButton(BuildContext context, double size, Color color) {
-return Column(
-  children: [
-    Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Color(0xFF454545),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          child: _buildArrowButton(context, Icons.arrow_drop_up, color, () {
-            // Add functionality for up arrow
-          }),
-        ),
-        Positioned(
-          bottom: 0,
-          child: _buildArrowButton(context, Icons.arrow_drop_down, color, () {
-            // Add functionality for down arrow
-          }),
-        ),
-        Positioned(
-          left: 0,
-          child: _buildArrowButton(context, Icons.arrow_left, color, () {
-            // Add functionality for left arrow
-          }),
-        ),
-        Positioned(
-          right: 0,
-          child: _buildArrowButton(context, Icons.arrow_right, color, () {
-            // Add functionality for right arrow
-          }),
-        ),
-        SizedBox(
-          width: size/2, // Adjust width as needed
-          height: size/2, // Adjust height as needed
-          child: ElevatedButton(
-            onPressed: () {
-              // Add functionality for the OK button
-            },
-            style: ElevatedButton.styleFrom(
-              shape: const CircleBorder(),
-              padding: const EdgeInsets.all(8.0),
-              backgroundColor: const Color(0xFF333333), // Adjust color as needed
-              foregroundColor: Colors.white,
+Widget _buildConcentricCircleButton(
+  BuildContext context,
+  double size,
+  Color color, {
+  VoidCallback? onUp,
+  VoidCallback? onDown,
+  VoidCallback? onLeft,
+  VoidCallback? onRight,
+  VoidCallback? onSelect,
+}) {
+  return Column(
+    children: [
+      Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xFF454545),
             ),
-            child: const Text(
-              'OK',
-              style: TextStyle(fontSize: 18.0),
+          ),
+          Positioned(
+            top: 0,
+            child: _buildArrowButton(
+              context,
+              Icons.arrow_drop_up,
+              color,
+              onUp ?? () {},
+            ),
+          ),
+          Positioned(
+            bottom: 0,
+            child: _buildArrowButton(
+              context,
+              Icons.arrow_drop_down,
+              color,
+              onDown ?? () {},
+            ),
+          ),
+          Positioned(
+            left: 0,
+            child: _buildArrowButton(
+              context,
+              Icons.arrow_left,
+              color,
+              onLeft ?? () {},
+            ),
+          ),
+          Positioned(
+            right: 0,
+            child: _buildArrowButton(
+              context,
+              Icons.arrow_right,
+              color,
+              onRight ?? () {},
+            ),
+          ),
+          SizedBox(
+            width: size / 2,
+            height: size / 2,
+            child: ElevatedButton(
+              onPressed: onSelect,
+              style: ElevatedButton.styleFrom(
+                shape: const CircleBorder(),
+                padding: const EdgeInsets.all(8.0),
+                backgroundColor: const Color(0xFF333333),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text(
+                'OK',
+                style: TextStyle(fontSize: 18.0),
               ),
             ),
           ),
@@ -1198,15 +1540,20 @@ Widget _buildArrowButton(BuildContext context, IconData icon, Color color, VoidC
   );
 }
 
-Widget _buildRoundedRectangularButton(BuildContext context,double btnWidth, double btnHeight, String label, IconData icon, Color color) {
-
+Widget _buildRoundedRectangularButton(
+  BuildContext context,
+  double btnWidth,
+  double btnHeight,
+  String label,
+  IconData icon,
+  Color color, {
+  VoidCallback? onPressed,
+}) {
   return SizedBox(
     width: btnWidth,
     height: btnHeight,
     child: ElevatedButton(
-      onPressed: () {
-        // Add functionality for each button
-      },
+      onPressed: onPressed,
       style: ElevatedButton.styleFrom(
         padding: const EdgeInsets.all(8.0),
         shape: RoundedRectangleBorder(
@@ -1220,7 +1567,10 @@ Widget _buildRoundedRectangularButton(BuildContext context,double btnWidth, doub
         children: [
           Icon(icon, color: color),
           const SizedBox(width: 8.0),
-          Text(label, style: TextStyle(fontSize: 14.0, color: color)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 14.0, color: color),
+          ),
         ],
       ),
     ),

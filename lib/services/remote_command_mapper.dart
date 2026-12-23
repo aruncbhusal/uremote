@@ -65,7 +65,6 @@ class RemoteCommandMapper {
       'KEY_POWER',
       'POWER_TOGGLE_PROJ',
       'POWER_TOGGLE_MONITOR',
-      'POWER_ON',
       'ON/OFF',
     ],
     RemoteAction.powerOn: [
