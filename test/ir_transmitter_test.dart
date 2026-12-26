@@ -35,6 +35,10 @@ void main() {
         maxFrequency: 30000,
       ),
       IrFrequencyRange(
+        minFrequency: 38000,
+        maxFrequency: 38000,
+      ),
+      IrFrequencyRange(
         minFrequency: 40000,
         maxFrequency: 40000,
       ),
@@ -76,7 +80,7 @@ void main() {
 
       const oversizedSignal = IrSignal(
         frequency: 38000,
-        pattern: [1000000, 1000000],
+        pattern: [1000000, 999999, 1],
       );
 
       await expectLater(
@@ -148,8 +152,8 @@ void main() {
 
       final frequency = await transmitter.transmit(validSignal);
 
-      expect(frequency, 40000);
-      expect(receivedArguments?['frequency'], 40000);
+      expect(frequency, 38000);
+      expect(receivedArguments?['frequency'], 38000);
       expect(receivedArguments?['pattern'], validSignal.pattern);
     });
 

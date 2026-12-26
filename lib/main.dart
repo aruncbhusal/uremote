@@ -3,8 +3,11 @@ import 'models/ir_command.dart';
 import 'repositories/device_repository.dart';
 import 'services/remote_command_mapper.dart';
 import 'services/ir_diagnostic_service.dart';
+import 'services/ir_hardware_service.dart';
+import 'services/ir_command_sender.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -153,6 +156,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+
 class IrDiagnosticsScreen extends StatefulWidget {
   const IrDiagnosticsScreen({super.key});
 
@@ -162,11 +166,23 @@ class IrDiagnosticsScreen extends StatefulWidget {
 }
 
 class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
-  final IrDiagnosticService _diagnosticService = IrDiagnosticService();
+  final IrDiagnosticService _diagnosticService =
+      IrDiagnosticService();
+
+  final IrHardwareService _hardwareService =
+      IrHardwareService();
+
+  late Future<IrHardwareCapabilities> _capabilitiesFuture;
 
   bool _isTransmitting = false;
   IrTransmissionDiagnosticResult? _result;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _capabilitiesFuture = _hardwareService.getCapabilities();
+  }
 
   Future<void> _transmitTestCommand() async {
     setState(() {
@@ -224,6 +240,113 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
     );
   }
 
+  Widget _buildCapabilitiesSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF303030),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Hardware Capabilities',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          FutureBuilder<IrHardwareCapabilities>(
+            future: _capabilitiesFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Row(
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Detecting IR hardware...',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                );
+              }
+
+              if (snapshot.hasError) {
+                return SelectableText(
+                  'Hardware detection failed:\n${snapshot.error}',
+                  style: const TextStyle(
+                    color: Colors.redAccent,
+                  ),
+                );
+              }
+
+              if (!snapshot.hasData) {
+                return const Text(
+                  'No hardware information returned.',
+                  style: TextStyle(color: Colors.white70),
+                );
+              }
+
+              final capabilities = snapshot.data!;
+
+              final emitterStatus = !capabilities.serviceAvailable
+                  ? 'Unknown (service unavailable)'
+                  : capabilities.hasIrEmitter
+                      ? 'Detected'
+                      : 'Not detected';
+
+              final frequencyRanges =
+                  capabilities.carrierFrequencyRanges;
+
+              final frequencyText =
+                  !capabilities.serviceAvailable
+                      ? 'Unavailable'
+                      : frequencyRanges.isEmpty
+                          ? 'None reported'
+                          : frequencyRanges
+                              .map(
+                                (range) =>
+                                    '${range.minFrequency}–'
+                                    '${range.maxFrequency} Hz',
+                              )
+                              .join(', ');
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildResultRow(
+                    'IR service',
+                    capabilities.serviceAvailable
+                        ? 'Available'
+                        : 'Unavailable',
+                  ),
+                  _buildResultRow(
+                    'IR emitter',
+                    emitterStatus,
+                  ),
+                  _buildResultRow(
+                    'Carrier ranges',
+                    frequencyText,
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -241,6 +364,10 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _buildCapabilitiesSection(),
+
+            const SizedBox(height: 24),
+
             const Text(
               'IR Transmission Test',
               style: TextStyle(
@@ -249,14 +376,18 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 12),
+
             const Text(
               'This test loads the InFocus projector profile, '
               'encodes its POWER_TOGGLE command, and attempts '
               'to transmit the resulting IR signal.',
               style: TextStyle(color: Colors.white70),
             ),
+
             const SizedBox(height: 24),
+
             ElevatedButton.icon(
               onPressed:
                   _isTransmitting ? null : _transmitTestCommand,
@@ -280,8 +411,10 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
             ),
+
             if (_result != null) ...[
               const SizedBox(height: 28),
+
               const Text(
                 'Transmission Result',
                 style: TextStyle(
@@ -290,7 +423,9 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const SizedBox(height: 12),
+
               _buildResultRow(
                 'Command',
                 _result!.commandName,
@@ -315,15 +450,19 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                 'Signal duration',
                 '${_result!.totalDuration} µs',
               ),
+
               const SizedBox(height: 12),
+
               const Text(
                 'Android accepted the transmission request. '
                 'Actual appliance response has not been verified.',
                 style: TextStyle(color: Colors.white70),
               ),
             ],
+
             if (_error != null) ...[
               const SizedBox(height: 28),
+
               const Text(
                 'Transmission Failed',
                 style: TextStyle(
@@ -332,7 +471,9 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const SizedBox(height: 12),
+
               SelectableText(
                 _error!,
                 style: const TextStyle(color: Colors.white),
@@ -691,13 +832,90 @@ class MyDevicesManager {
   }
 }
 
+mixin _IrRemoteActionHandler<T extends StatefulWidget> on State<T> {
+  RemoteCommandMapper get actionMapper;
+  IrCommandSender get actionSender;
+
+  bool _isSending = false;
+
+  Future<void> _handleAction(RemoteAction action) async {
+    if (_isSending) return;
+
+    final command = actionMapper.resolve(action);
+
+    if (command == null) {
+      _showMessage('Unsupported command: ${action.name}');
+      return;
+    }
+
+    setState(() {
+      _isSending = true;
+    });
+
+    _showMessage('Sending ${command.functionName}...');
+
+    try {
+      final result = await actionSender.send(command);
+
+      if (!mounted) return;
+
+      _showMessage(
+        'Android accepted ${result.commandName} '
+        'at ${result.transmittedFrequency} Hz.',
+      );
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+
+      final message = switch (error.code) {
+        'IR_EMITTER_UNAVAILABLE' =>
+          'No usable IR emitter is available.',
+        'UNSUPPORTED_IR_FREQUENCY' =>
+          'The device does not support a sufficiently close carrier frequency.',
+        'IR_TRANSMISSION_NOT_CONFIRMED' =>
+          'Android did not confirm the transmission.',
+        _ => error.message ?? error.code,
+      };
+
+      _showMessage('Transmission failed: $message');
+    } on UnsupportedError catch (error) {
+      if (!mounted) return;
+      _showMessage('Unsupported protocol: $error');
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage('Transmission failed: $error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSending = false;
+        });
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+}
+
 class DeviceControl extends StatelessWidget {
   final DeviceProfile profile;
+  final IrCommandSender sender;
 
-  const DeviceControl({
+  DeviceControl({
     required this.profile,
+    IrCommandSender? sender,
     super.key,
-  });
+  }) : sender = sender ?? IrCommandSender();
 
   @override
   Widget build(BuildContext context) {
@@ -734,18 +952,21 @@ class DeviceControl extends StatelessWidget {
             return TVControlScreen(
               profile: profile,
               mapper: mapper,
+              sender: sender,
             );
 
           case 'Air Conditioner':
             return AirConditionerControlScreen(
               profile: profile,
               mapper: mapper,
+              sender: sender,
             );
 
           case 'Projector':
             return ProjectorControlScreen(
               profile: profile,
               mapper: mapper,
+              sender: sender,
             );
 
           default:
@@ -763,10 +984,12 @@ class DeviceControl extends StatelessWidget {
 class TVControlScreen extends StatefulWidget {
   final DeviceProfile profile;
   final RemoteCommandMapper mapper;
+  final IrCommandSender sender;
 
   const TVControlScreen({
     required this.profile,
     required this.mapper,
+    required this.sender,
     super.key,
   });
 
@@ -774,7 +997,15 @@ class TVControlScreen extends StatefulWidget {
   State<TVControlScreen> createState() => _TVControlScreenState();
 }
 
-class _TVControlScreenState extends State<TVControlScreen> {
+class _TVControlScreenState
+    extends State<TVControlScreen>
+    with _IrRemoteActionHandler<TVControlScreen> {
+
+  @override
+  RemoteCommandMapper get actionMapper => widget.mapper;
+
+  @override
+  IrCommandSender get actionSender => widget.sender;
 
     late String deviceBrandCombo;
 
@@ -782,21 +1013,6 @@ class _TVControlScreenState extends State<TVControlScreen> {
     void initState() {
       super.initState();
       deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
-    }
-
-    void _handleAction(RemoteAction action) {
-      final command = widget.mapper.resolve(action);
-
-      final message = command == null
-          ? 'Unsupported command: ${action.name}'
-          : 'Resolved: ${command.functionName} (${command.protocol})';
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 2),
-        ),
-      );
     }
 
     @override
@@ -985,14 +1201,15 @@ class _TVControlScreenState extends State<TVControlScreen> {
   }
 }
 
-
 class AirConditionerControlScreen extends StatefulWidget {
   final DeviceProfile profile;
   final RemoteCommandMapper mapper;
+  final IrCommandSender sender;
 
   const AirConditionerControlScreen({
     required this.profile,
     required this.mapper,
+    required this.sender,
     super.key,
   });
 
@@ -1002,7 +1219,14 @@ class AirConditionerControlScreen extends StatefulWidget {
 }
 
 class _AirConditionerControlScreenState
-    extends State<AirConditionerControlScreen> {
+    extends State<AirConditionerControlScreen>
+    with _IrRemoteActionHandler<AirConditionerControlScreen> {
+  @override
+  RemoteCommandMapper get actionMapper => widget.mapper;
+
+  @override
+  IrCommandSender get actionSender => widget.sender;
+
   late String deviceBrandCombo;
 
   @override
@@ -1010,21 +1234,6 @@ class _AirConditionerControlScreenState
     super.initState();
     deviceBrandCombo =
         '${widget.profile.category} - ${widget.profile.brand}';
-  }
-
-  void _handleAction(RemoteAction action) {
-    final command = widget.mapper.resolve(action);
-
-    final message = command == null
-        ? 'Unsupported command: ${action.name}'
-        : 'Resolved: ${command.functionName} (${command.protocol})';
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
   @override
@@ -1223,14 +1432,15 @@ class _AirConditionerControlScreenState
   }
 }
 
-
 class ProjectorControlScreen extends StatefulWidget {
   final DeviceProfile profile;
   final RemoteCommandMapper mapper;
+  final IrCommandSender sender;
 
   const ProjectorControlScreen({
     required this.profile,
     required this.mapper,
+    required this.sender,
     super.key,
   });
 
@@ -1240,7 +1450,14 @@ class ProjectorControlScreen extends StatefulWidget {
 }
 
 class _ProjectorControlScreenState
-    extends State<ProjectorControlScreen> {
+    extends State<ProjectorControlScreen>
+    with _IrRemoteActionHandler<ProjectorControlScreen> {
+  @override
+  RemoteCommandMapper get actionMapper => widget.mapper;
+
+  @override
+  IrCommandSender get actionSender => widget.sender;
+
   late String deviceBrandCombo;
 
   @override
@@ -1248,21 +1465,6 @@ class _ProjectorControlScreenState
     super.initState();
     deviceBrandCombo =
         '${widget.profile.category} - ${widget.profile.brand}';
-  }
-
-  void _handleAction(RemoteAction action) {
-    final command = widget.mapper.resolve(action);
-
-    final message = command == null
-        ? 'Unsupported command: ${action.name}'
-        : 'Resolved: ${command.functionName} (${command.protocol})';
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
   @override

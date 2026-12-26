@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 
 import '../models/ir_signal.dart';
@@ -8,6 +7,8 @@ class IrTransmitter {
   static const MethodChannel _channel =
       MethodChannel('np.com.acb.uremote/ir');
 
+  static const double _maxCarrierFrequencyDeviation = 0.02;
+
   final IrHardwareService _hardwareService;
 
   IrTransmitter({
@@ -16,7 +17,8 @@ class IrTransmitter {
 
   /// Sends an encoded IR signal through the Android IR emitter.
   ///
-  /// Selects the nearest carrier frequency supported by the hardware.
+  /// A nearby hardware-supported frequency may be used, but only
+  /// within the configured relative deviation limit.
   Future<int> transmit(IrSignal signal) async {
     if (!signal.hasValidPattern) {
       throw ArgumentError('Invalid IR signal pattern.');
@@ -46,7 +48,7 @@ class IrTransmitter {
       throw PlatformException(
         code: 'UNSUPPORTED_IR_FREQUENCY',
         message:
-            'No supported hardware frequency is available for '
+            'No hardware-supported frequency is sufficiently close to '
             '${signal.frequency} Hz.',
       );
     }
@@ -69,10 +71,6 @@ class IrTransmitter {
     return frequency;
   }
 
-  /// Finds the supported frequency closest to the requested frequency.
-  ///
-  /// For a frequency range, the requested value is clamped to that range.
-  /// Among all possible candidates, the closest one is selected.
   int? _selectSupportedFrequency(
     int requestedFrequency,
     List<IrFrequencyRange> supportedRanges,
@@ -85,12 +83,21 @@ class IrTransmitter {
     var smallestDifference = double.infinity;
 
     for (final range in supportedRanges) {
+      if (range.minFrequency > range.maxFrequency) {
+        continue;
+      }
+
       final candidate = requestedFrequency.clamp(
         range.minFrequency,
         range.maxFrequency,
       );
 
       final difference = (candidate - requestedFrequency).abs();
+      final relativeDeviation = difference / requestedFrequency;
+
+      if (relativeDeviation > _maxCarrierFrequencyDeviation) {
+        continue;
+      }
 
       if (difference < smallestDifference) {
         smallestDifference = difference.toDouble();
