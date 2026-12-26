@@ -2,40 +2,13 @@ import 'models/device_profile.dart';
 import 'models/ir_command.dart';
 import 'repositories/device_repository.dart';
 import 'services/remote_command_mapper.dart';
-import 'services/ir_hardware_service.dart';
+import 'services/ir_diagnostic_service.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  _checkIrHardware();
-
   runApp(const URemoteApp());
-}
-
-Future<void> _checkIrHardware() async {
-  final irService = IrHardwareService();
-
-  try {
-    final capabilities = await irService.getCapabilities();
-
-    debugPrint('========== IR HARDWARE DIAGNOSTICS ==========');
-    debugPrint('IR service available: ${capabilities.serviceAvailable}');
-    debugPrint('IR emitter detected: ${capabilities.hasIrEmitter}');
-    debugPrint('Carrier frequency ranges:');
-
-    for (final range in capabilities.carrierFrequencyRanges) {
-      debugPrint('  $range');
-    }
-
-    debugPrint('==============================================');
-  } on PlatformException catch (e) {
-    debugPrint('IR platform error: ${e.code}: ${e.message}');
-  } catch (e) {
-    debugPrint('IR diagnostic failed: $e');
-  }
 }
 
 class URemoteApp extends StatelessWidget {
@@ -65,13 +38,30 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF222222), // Set AppBar color
+        backgroundColor: const Color(0xFF222222),
         title: const Center(
           child: Text(
             'U-Remote App',
-            style: TextStyle(color: Colors.white), // Set AppBar text color
+            style: TextStyle(color: Colors.white),
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'IR Diagnostics',
+            icon: const Icon(
+              Icons.bug_report_outlined,
+              color: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const IrDiagnosticsScreen(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: Container(
       color: const Color(0xFF222222),
@@ -163,6 +153,197 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+class IrDiagnosticsScreen extends StatefulWidget {
+  const IrDiagnosticsScreen({super.key});
+
+  @override
+  State<IrDiagnosticsScreen> createState() =>
+      _IrDiagnosticsScreenState();
+}
+
+class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
+  final IrDiagnosticService _diagnosticService = IrDiagnosticService();
+
+  bool _isTransmitting = false;
+  IrTransmissionDiagnosticResult? _result;
+  String? _error;
+
+  Future<void> _transmitTestCommand() async {
+    setState(() {
+      _isTransmitting = true;
+      _result = null;
+      _error = null;
+    });
+
+    try {
+      final result =
+          await _diagnosticService.transmitProjectorPowerToggle();
+
+      if (!mounted) return;
+
+      setState(() {
+        _result = result;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = error.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isTransmitting = false;
+        });
+      }
+    }
+  }
+
+  Widget _buildResultRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.white70),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF222222),
+        title: const Text(
+          'IR Diagnostics',
+          style: TextStyle(color: Colors.white),
+        ),
+        centerTitle: true,
+      ),
+      backgroundColor: const Color(0xFF222222),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'IR Transmission Test',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'This test loads the InFocus projector profile, '
+              'encodes its POWER_TOGGLE command, and attempts '
+              'to transmit the resulting IR signal.',
+              style: TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed:
+                  _isTransmitting ? null : _transmitTestCommand,
+              icon: _isTransmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(Icons.wifi_tethering),
+              label: Text(
+                _isTransmitting
+                    ? 'Transmitting...'
+                    : 'Transmit test command',
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF454545),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+            ),
+            if (_result != null) ...[
+              const SizedBox(height: 28),
+              const Text(
+                'Transmission Result',
+                style: TextStyle(
+                  color: Colors.greenAccent,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildResultRow(
+                'Command',
+                _result!.commandName,
+              ),
+              _buildResultRow(
+                'Protocol',
+                _result!.protocol,
+              ),
+              _buildResultRow(
+                'Requested frequency',
+                '${_result!.requestedFrequency} Hz',
+              ),
+              _buildResultRow(
+                'Transmitted frequency',
+                '${_result!.transmittedFrequency} Hz',
+              ),
+              _buildResultRow(
+                'Pattern length',
+                '${_result!.patternLength} timings',
+              ),
+              _buildResultRow(
+                'Signal duration',
+                '${_result!.totalDuration} µs',
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Android accepted the transmission request. '
+                'Actual appliance response has not been verified.',
+                style: TextStyle(color: Colors.white70),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 28),
+              const Text(
+                'Transmission Failed',
+                style: TextStyle(
+                  color: Colors.redAccent,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SelectableText(
+                _error!,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class BrandScreen extends StatelessWidget {
   final String deviceName;

@@ -17,7 +17,7 @@ class IrTransmitter {
   /// Sends an encoded IR signal through the Android IR emitter.
   ///
   /// Selects the nearest carrier frequency supported by the hardware.
-  Future<void> transmit(IrSignal signal) async {
+  Future<int> transmit(IrSignal signal) async {
     if (!signal.hasValidPattern) {
       throw ArgumentError('Invalid IR signal pattern.');
     }
@@ -51,13 +51,22 @@ class IrTransmitter {
       );
     }
 
-    await _channel.invokeMethod<bool>(
+    final transmitted = await _channel.invokeMethod<bool>(
       'transmit',
       {
         'frequency': frequency,
         'pattern': signal.pattern,
       },
     );
+
+    if (transmitted != true) {
+      throw PlatformException(
+        code: 'IR_TRANSMISSION_NOT_CONFIRMED',
+        message: 'Android did not confirm the IR transmission.',
+      );
+    }
+
+    return frequency;
   }
 
   /// Finds the supported frequency closest to the requested frequency.
