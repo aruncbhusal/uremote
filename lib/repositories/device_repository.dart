@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:csv/csv.dart';
@@ -13,6 +12,14 @@ class DeviceRepository {
   static final DeviceRepository instance = DeviceRepository._();
 
   static const String _indexPath = 'assets/irdb/index.json';
+
+  static const List<String> _requiredColumns = [
+    'functionname',
+    'protocol',
+    'device',
+    'subdevice',
+    'function',
+  ];
 
   Map<String, dynamic>? _index;
 
@@ -34,7 +41,6 @@ class DeviceRepository {
 
   Future<List<String>> getCategories() async {
     final index = await _loadIndex();
-
     return index.keys.toList()..sort();
   }
 
@@ -70,11 +76,9 @@ class DeviceRepository {
       throw FormatException('No profiles found for $brand.');
     }
 
-    final profiles = profileData.map((filename) {
+    return profileData.map((filename) {
       if (filename is! String || filename.trim().isEmpty) {
-        throw FormatException(
-          'Invalid profile filename for $brand.',
-        );
+        throw FormatException('Invalid profile filename for $brand.');
       }
 
       return DeviceProfile(
@@ -83,13 +87,9 @@ class DeviceRepository {
         filename: filename.trim(),
       );
     }).toList();
-
-    return profiles;
   }
 
-  Future<List<IrCommand>> getCommands(
-    DeviceProfile profile,
-  ) async {
+  Future<List<IrCommand>> getCommands(DeviceProfile profile) async {
     final assetPath = profile.assetPath;
 
     if (_commandCache.containsKey(assetPath)) {
@@ -109,52 +109,119 @@ class DeviceRepository {
 
   Future<List<IrCommand>> _loadCommands(String assetPath) async {
     final csvString = await rootBundle.loadString(assetPath);
+    return parseCommands(csvString, source: assetPath);
+  }
 
+  /// Parses an IRDB CSV using its column names rather than fixed positions.
+  ///
+  /// Required columns may appear in any order. Additional columns are
+  /// permitted, but required values must be present and valid.
+  ///
+  /// Numeric validation is intentionally limited to integer syntax here.
+  /// Protocol-specific ranges are validated by the encoder.
+  static List<IrCommand> parseCommands(
+    String csvString, {
+    String source = 'CSV',
+  }) {
     final rows = Csv().decode(csvString);
 
-    if (rows.isEmpty) {
-      throw FormatException('Empty IRDB profile: $assetPath');
+    final headerRowIndex = rows.indexWhere(
+      (row) => row.any((value) => value.toString().trim().isNotEmpty),
+    );
+
+    if (headerRowIndex == -1) {
+      throw FormatException('Empty IRDB profile: $source');
     }
 
-    final header = rows.first
-        .map((value) => value.toString().trim().toLowerCase())
+    final header = rows[headerRowIndex]
+        .map((value) => _normalizeHeader(value.toString()))
         .toList();
 
-    const expectedHeader = [
-      'functionname',
-      'protocol',
-      'device',
-      'subdevice',
-      'function',
-    ];
+    final columnIndices = <String, int>{};
 
-    if (header.length < expectedHeader.length ||
-        !expectedHeader.every(
-          (column) => header.contains(column),
-        )) {
+    for (var i = 0; i < header.length; i++) {
+      final column = header[i];
+
+      if (column.isEmpty) continue;
+
+      if (_requiredColumns.contains(column) &&
+          columnIndices.containsKey(column)) {
+        throw FormatException(
+          'Duplicate required column "$column" in $source.',
+        );
+      }
+
+      columnIndices.putIfAbsent(column, () => i);
+    }
+
+    final missingColumns = _requiredColumns
+        .where((column) => !columnIndices.containsKey(column))
+        .toList();
+
+    if (missingColumns.isNotEmpty) {
       throw FormatException(
-        'Unexpected CSV header in $assetPath.',
+        'Missing required column(s) in $source: '
+        '${missingColumns.join(', ')}.',
       );
     }
 
     final commands = <IrCommand>[];
 
-    for (var i = 1; i < rows.length; i++) {
-      final row = rows[i];
+    for (var rowIndex = headerRowIndex + 1;
+        rowIndex < rows.length;
+        rowIndex++) {
+      final row = rows[rowIndex];
 
       if (row.every((value) => value.toString().trim().isEmpty)) {
         continue;
       }
 
-      commands.add(IrCommand.fromCsvRow(row));
+      final values = <String>[];
+
+      for (final column in _requiredColumns) {
+        final columnIndex = columnIndices[column]!;
+
+        if (columnIndex >= row.length) {
+          throw FormatException(
+            'Missing value for "$column" in $source, '
+            'row ${rowIndex + 1}.',
+          );
+        }
+
+        final value = row[columnIndex].toString().trim();
+
+        if (value.isEmpty) {
+          throw FormatException(
+            'Empty value for "$column" in $source, '
+            'row ${rowIndex + 1}.',
+          );
+        }
+
+        values.add(value);
+      }
+
+      for (final numericColumn in ['device', 'subdevice', 'function']) {
+        final value = values[_requiredColumns.indexOf(numericColumn)];
+
+        if (int.tryParse(value) == null) {
+          throw FormatException(
+            'Invalid integer in "$numericColumn" in $source, '
+            'row ${rowIndex + 1}: "$value".',
+          );
+        }
+      }
+
+      commands.add(IrCommand.fromCsvRow(values));
     }
 
     if (commands.isEmpty) {
-      throw FormatException(
-        'No commands found in $assetPath.',
-      );
+      throw FormatException('No commands found in $source.');
     }
 
     return commands;
+  }
+
+  static String _normalizeHeader(String value) {
+    return value.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
   }
 }

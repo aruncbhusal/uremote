@@ -5,11 +5,16 @@ import 'package:uremote/services/ir_protocol_encoder.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('every IRDB profile uses only supported protocols', () async {
+  test('every command in every IRDB profile encodes into a valid signal',
+      () async {
     final repository = DeviceRepository.instance;
-    final unsupported = <String>[];
-    var profileCount = 0;
+    final encoder = IrProtocolEncoder();
+
+    final failures = <String>[];
     final profilePaths = <String>{};
+
+    var profileCount = 0;
+    var commandCount = 0;
 
     final categories = await repository.getCategories();
 
@@ -26,10 +31,28 @@ void main() {
           final commands = await repository.getCommands(profile);
 
           for (final command in commands) {
-            if (!IrProtocolEncoder.supportsProtocol(command.protocol)) {
-              unsupported.add(
-                '${profile.assetPath}: ${command.protocol}',
-              );
+            commandCount++;
+
+            final context = '${profile.assetPath}: ${command.functionName} '
+                '[${command.protocol}, device=${command.device}, '
+                'subdevice=${command.subdevice}, '
+                'function=${command.function}]';
+
+            try {
+              final signal = encoder.encode(command);
+
+              if (!signal.hasValidPattern) {
+                failures.add('$context: invalid signal pattern or frequency.');
+              }
+
+              if (!signal.isWithinAndroidDurationLimit) {
+                failures.add(
+                  '$context: signal duration ${signal.duration} us '
+                  'exceeds Android\'s 2-second limit.',
+                );
+              }
+            } catch (error) {
+              failures.add('$context: $error');
             }
           }
         }
@@ -42,10 +65,13 @@ void main() {
       40,
       reason: 'Expected 40 unique profiles, found ${profilePaths.length}.',
     );
+    expect(commandCount, greaterThan(0));
+
     expect(
-      unsupported,
+      failures,
       isEmpty,
-      reason: 'Unsupported protocol entries:\n${unsupported.join('\n')}',
+      reason: 'Failed to encode ${failures.length} command(s) '
+          'out of $commandCount:\n${failures.join('\n')}',
     );
   });
 }
