@@ -1,4 +1,3 @@
-
 import '../models/ir_command.dart';
 import '../models/ir_signal.dart';
 import 'ir_protocol_encoder.dart';

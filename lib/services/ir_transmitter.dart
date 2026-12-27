@@ -4,8 +4,7 @@ import '../models/ir_signal.dart';
 import 'ir_hardware_service.dart';
 
 class IrTransmitter {
-  static const MethodChannel _channel =
-      MethodChannel('np.com.acb.uremote/ir');
+  static const MethodChannel _channel = MethodChannel('np.com.acb.uremote/ir');
 
   static const double _maxCarrierFrequencyDeviation = 0.02;
 
@@ -47,8 +46,7 @@ class IrTransmitter {
     if (frequency == null) {
       throw PlatformException(
         code: 'UNSUPPORTED_IR_FREQUENCY',
-        message:
-            'No hardware-supported frequency is sufficiently close to '
+        message: 'No hardware-supported frequency is sufficiently close to '
             '${signal.frequency} Hz.',
       );
     }

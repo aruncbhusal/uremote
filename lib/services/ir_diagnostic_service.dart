@@ -1,4 +1,3 @@
-
 import '../models/device_profile.dart';
 import '../models/ir_command.dart';
 import '../models/ir_signal.dart';
@@ -37,8 +36,7 @@ class IrDiagnosticService {
         _encoder = encoder ?? IrProtocolEncoder(),
         _transmitter = transmitter ?? IrTransmitter();
 
-  Future<IrTransmissionDiagnosticResult>
-      transmitProjectorPowerToggle() async {
+  Future<IrTransmissionDiagnosticResult> transmitProjectorPowerToggle() async {
     const profile = DeviceProfile(
       category: 'Projector',
       brand: 'InFocus',

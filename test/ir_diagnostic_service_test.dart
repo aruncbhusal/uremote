@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uremote/models/ir_signal.dart';
@@ -26,8 +25,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('IrDiagnosticService', () {
-    test('loads, encodes and transmits the projector power command',
-        () async {
+    test('loads, encodes and transmits the projector power command', () async {
       final transmitter = FakeIrTransmitter();
 
       final service = IrDiagnosticService(
@@ -46,10 +44,8 @@ void main() {
       expect(result.totalDuration, transmitter.transmittedSignal!.duration);
     });
 
-    test('reports the actual frequency returned by the transmitter',
-        () async {
-      final transmitter = FakeIrTransmitter()
-        ..frequencyToReturn = 40000;
+    test('reports the actual frequency returned by the transmitter', () async {
+      final transmitter = FakeIrTransmitter()..frequencyToReturn = 40000;
 
       final service = IrDiagnosticService(
         transmitter: transmitter,

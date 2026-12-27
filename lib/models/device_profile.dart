@@ -1,4 +1,3 @@
-
 class DeviceProfile {
   final String category;
   final String brand;
@@ -13,9 +12,7 @@ class DeviceProfile {
   String get assetPath => 'assets/irdb/$category/$filename';
 
   String get displayName {
-    return filename
-        .replaceAll('.csv', '')
-        .replaceAll('_', ' ');
+    return filename.replaceAll('.csv', '').replaceAll('_', ' ');
   }
 
   @override

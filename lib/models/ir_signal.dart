@@ -1,4 +1,3 @@
-
 class IrSignal {
   final int frequency;
   final List<int> pattern;
@@ -9,8 +8,7 @@ class IrSignal {
   });
 
   /// Total signal duration in microseconds.
-  int get duration =>
-      pattern.fold(0, (total, value) => total + value);
+  int get duration => pattern.fold(0, (total, value) => total + value);
 
   /// Validates the carrier frequency and alternating mark/space timings.
   /// Patterns start and end with a mark, so they must contain an odd

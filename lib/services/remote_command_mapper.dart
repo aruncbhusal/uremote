@@ -1,4 +1,3 @@
-
 import '../models/ir_command.dart';
 
 enum RemoteAction {
@@ -76,7 +75,6 @@ class RemoteCommandMapper {
     RemoteAction.powerOff: [
       'POWER_OFF',
     ],
-
     RemoteAction.volumeUp: [
       'VOLUME_UP',
       'KEY_VOLUME_UP',
@@ -97,7 +95,6 @@ class RemoteCommandMapper {
       'MUTE_AUDIO',
       'KEY_MUTE_ALT',
     ],
-
     RemoteAction.channelUp: [
       'CHANNEL_UP',
       'KEY_CHANNEL_UP',
@@ -108,7 +105,6 @@ class RemoteCommandMapper {
       'KEY_CHANNEL_DOWN',
       'KEY_CHANNELDOWN',
     ],
-
     RemoteAction.menu: [
       'KEY_MENU',
       'MENU',
@@ -135,7 +131,6 @@ class RemoteCommandMapper {
       'KEY_HOME',
       'KEY_SMART_HUB',
     ],
-
     RemoteAction.up: [
       'CURSOR_UP',
       'KEY_UP',
@@ -152,7 +147,6 @@ class RemoteCommandMapper {
       'CURSOR_RIGHT',
       'KEY_RIGHT',
     ],
-
     RemoteAction.source: [
       'INPUT_SOURCE',
       'INPUT_CYCLE',
@@ -171,7 +165,6 @@ class RemoteCommandMapper {
       'KEY_GUIDE',
       'GUIDE',
     ],
-
     RemoteAction.play: [
       'KEY_PLAY',
       'PLAY',
@@ -198,7 +191,6 @@ class RemoteCommandMapper {
       'FORWARD',
       'KEY_RIGHT_FORWARD',
     ],
-
     RemoteAction.temperatureUp: [
       'TEMP +',
       'TEMP/TIME +',
@@ -243,7 +235,6 @@ class RemoteCommandMapper {
       'SLEEP',
       'SLEEP_TIMER',
     ],
-
     RemoteAction.freeze: [
       'KEY_FREEZE',
       'FREEZE',

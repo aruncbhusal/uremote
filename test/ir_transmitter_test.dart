@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uremote/models/ir_signal.dart';
@@ -112,8 +111,7 @@ void main() {
       );
     });
 
-    test('rejects transmission when no supported frequency exists',
-        () async {
+    test('rejects transmission when no supported frequency exists', () async {
       final transmitter = IrTransmitter(
         hardwareService: FakeIrHardwareService(
           const IrHardwareCapabilities(
@@ -136,8 +134,7 @@ void main() {
       );
     });
 
-    test('selects the nearest supported frequency and transmits',
-        () async {
+    test('selects the nearest supported frequency and transmits', () async {
       Map<dynamic, dynamic>? receivedArguments;
 
       messenger.setMockMethodCallHandler(channel, (call) async {

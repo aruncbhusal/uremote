@@ -1,4 +1,3 @@
-
 class IrCommand {
   final String functionName;
   final String protocol;

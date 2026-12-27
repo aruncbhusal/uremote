@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 
 class IrFrequencyRange {
@@ -50,8 +49,7 @@ class IrHardwareCapabilities {
 }
 
 class IrHardwareService {
-  static const MethodChannel _channel =
-      MethodChannel('np.com.acb.uremote/ir');
+  static const MethodChannel _channel = MethodChannel('np.com.acb.uremote/ir');
 
   Future<IrHardwareCapabilities> getCapabilities() async {
     final result = await _channel.invokeMapMethod<String, dynamic>(
