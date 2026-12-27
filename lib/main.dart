@@ -15,7 +15,6 @@ void main() {
 }
 
 class URemoteApp extends StatelessWidget {
-
   const URemoteApp({super.key});
 
   @override
@@ -35,9 +34,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double buttonSize = (
-      MediaQuery.of(context).size.width / 2 - 24
-    ).clamp(120.0, 180.0).toDouble();
+    final double buttonSize = (MediaQuery.of(context).size.width / 2 - 24)
+        .clamp(120.0, 180.0)
+        .toDouble();
 
     return Scaffold(
       appBar: AppBar(
@@ -67,60 +66,72 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       body: Container(
-      color: const Color(0xFF222222),
-      child: SingleChildScrollView(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: ElevatedButton(
-                  onPressed: () { // Navigate to the My Devices screen
-                  Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => MyDevicesScreen(myDevices: MyDevicesManager().myDevices),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16.0),
-                    backgroundColor: const Color(0xFF454545), // Background color of the button
-                    foregroundColor: Colors.white, // Text color
-                    minimumSize: const Size(double.infinity, 50), // Button spans full width
-                  ),
-                  child: const Text(
-                    'My Devices',
-                    style: TextStyle(fontSize: 18.0),
+        color: const Color(0xFF222222),
+        child: SingleChildScrollView(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: ElevatedButton(
+                    onPressed: () {
+                      // Navigate to the My Devices screen
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => MyDevicesScreen(
+                              myDevices: MyDevicesManager().myDevices),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16.0),
+                      backgroundColor: const Color(
+                          0xFF454545), // Background color of the button
+                      foregroundColor: Colors.white, // Text color
+                      minimumSize: const Size(
+                          double.infinity, 50), // Button spans full width
+                    ),
+                    child: const Text(
+                      'My Devices',
+                      style: TextStyle(fontSize: 18.0),
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Wrap(
-                  spacing: 10.0,
-                  runSpacing: 10.0,
-                  alignment: WrapAlignment.center,
-                  children: <Widget>[
-                    _buildSquareButton(context, buttonSize, 'TV', Icons.tv, Colors.white),
-                    _buildSquareButton(context, buttonSize, 'Air Conditioner', Icons.ac_unit, Colors.white),
-                    _buildSquareButton(context, buttonSize, 'Projector', Icons.videocam, Colors.white),
-                    _buildSquareButton(context, buttonSize, 'Coming Soon...', Icons.more_horiz, Colors.white),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Wrap(
+                    spacing: 10.0,
+                    runSpacing: 10.0,
+                    alignment: WrapAlignment.center,
+                    children: <Widget>[
+                      _buildSquareButton(
+                          context, buttonSize, 'TV', Icons.tv, Colors.white),
+                      _buildSquareButton(context, buttonSize, 'Air Conditioner',
+                          Icons.ac_unit, Colors.white),
+                      _buildSquareButton(context, buttonSize, 'Projector',
+                          Icons.videocam, Colors.white),
+                      _buildSquareButton(context, buttonSize, 'Coming Soon...',
+                          Icons.more_horiz, Colors.white),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10.0), // Add spacing between the Wrap and the new button
-              _buildSquareButton(context, buttonSize - 24, 'Add your own device', Icons.add, Colors.white),
-            ],
+                const SizedBox(
+                    height:
+                        10.0), // Add spacing between the Wrap and the new button
+                _buildSquareButton(context, buttonSize - 24,
+                    'Add your own device', Icons.add, Colors.white),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
 
-  Widget _buildSquareButton(BuildContext context, double size, String label, IconData icon, Color color) {
+  Widget _buildSquareButton(BuildContext context, double size, String label,
+      IconData icon, Color color) {
     return SizedBox(
       width: size,
       height: size,
@@ -129,7 +140,8 @@ class HomeScreen extends StatelessWidget {
           if (label != 'Coming Soon...' && label != 'Add your own device') {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => BrandScreen(deviceName: label)),
+              MaterialPageRoute(
+                  builder: (context) => BrandScreen(deviceName: label)),
             );
           } else if (label == 'Add your own device') {
             // Handle add your own device action
@@ -140,7 +152,8 @@ class HomeScreen extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12.0),
           ),
-          backgroundColor: const Color(0xFF454545), // Background color of the button
+          backgroundColor:
+              const Color(0xFF454545), // Background color of the button
           foregroundColor: color, // Text and icon color
         ),
         child: Column(
@@ -156,21 +169,17 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-
 class IrDiagnosticsScreen extends StatefulWidget {
   const IrDiagnosticsScreen({super.key});
 
   @override
-  State<IrDiagnosticsScreen> createState() =>
-      _IrDiagnosticsScreenState();
+  State<IrDiagnosticsScreen> createState() => _IrDiagnosticsScreenState();
 }
 
 class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
-  final IrDiagnosticService _diagnosticService =
-      IrDiagnosticService();
+  final IrDiagnosticService _diagnosticService = IrDiagnosticService();
 
-  final IrHardwareService _hardwareService =
-      IrHardwareService();
+  final IrHardwareService _hardwareService = IrHardwareService();
 
   late Future<IrHardwareCapabilities> _capabilitiesFuture;
 
@@ -192,8 +201,7 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
     });
 
     try {
-      final result =
-          await _diagnosticService.transmitProjectorPowerToggle();
+      final result = await _diagnosticService.transmitProjectorPowerToggle();
 
       if (!mounted) return;
 
@@ -305,30 +313,25 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                       ? 'Detected'
                       : 'Not detected';
 
-              final frequencyRanges =
-                  capabilities.carrierFrequencyRanges;
+              final frequencyRanges = capabilities.carrierFrequencyRanges;
 
-              final frequencyText =
-                  !capabilities.serviceAvailable
-                      ? 'Unavailable'
-                      : frequencyRanges.isEmpty
-                          ? 'None reported'
-                          : frequencyRanges
-                              .map(
-                                (range) =>
-                                    '${range.minFrequency}–'
-                                    '${range.maxFrequency} Hz',
-                              )
-                              .join(', ');
+              final frequencyText = !capabilities.serviceAvailable
+                  ? 'Unavailable'
+                  : frequencyRanges.isEmpty
+                      ? 'None reported'
+                      : frequencyRanges
+                          .map(
+                            (range) => '${range.minFrequency}–'
+                                '${range.maxFrequency} Hz',
+                          )
+                          .join(', ');
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildResultRow(
                     'IR service',
-                    capabilities.serviceAvailable
-                        ? 'Available'
-                        : 'Unavailable',
+                    capabilities.serviceAvailable ? 'Available' : 'Unavailable',
                   ),
                   _buildResultRow(
                     'IR emitter',
@@ -365,9 +368,7 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildCapabilitiesSection(),
-
             const SizedBox(height: 24),
-
             const Text(
               'IR Transmission Test',
               style: TextStyle(
@@ -376,21 +377,16 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 12),
-
             const Text(
               'This test loads the InFocus projector profile, '
               'encodes its POWER_TOGGLE command, and attempts '
               'to transmit the resulting IR signal.',
               style: TextStyle(color: Colors.white70),
             ),
-
             const SizedBox(height: 24),
-
             ElevatedButton.icon(
-              onPressed:
-                  _isTransmitting ? null : _transmitTestCommand,
+              onPressed: _isTransmitting ? null : _transmitTestCommand,
               icon: _isTransmitting
                   ? const SizedBox(
                       width: 18,
@@ -401,9 +397,7 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                     )
                   : const Icon(Icons.wifi_tethering),
               label: Text(
-                _isTransmitting
-                    ? 'Transmitting...'
-                    : 'Transmit test command',
+                _isTransmitting ? 'Transmitting...' : 'Transmit test command',
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF454545),
@@ -411,10 +405,8 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
             ),
-
             if (_result != null) ...[
               const SizedBox(height: 28),
-
               const Text(
                 'Transmission Result',
                 style: TextStyle(
@@ -423,9 +415,7 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               _buildResultRow(
                 'Command',
                 _result!.commandName,
@@ -450,19 +440,15 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                 'Signal duration',
                 '${_result!.totalDuration} µs',
               ),
-
               const SizedBox(height: 12),
-
               const Text(
                 'Android accepted the transmission request. '
                 'Actual appliance response has not been verified.',
                 style: TextStyle(color: Colors.white70),
               ),
             ],
-
             if (_error != null) ...[
               const SizedBox(height: 28),
-
               const Text(
                 'Transmission Failed',
                 style: TextStyle(
@@ -471,9 +457,7 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               SelectableText(
                 _error!,
                 style: const TextStyle(color: Colors.white),
@@ -867,8 +851,7 @@ mixin _IrRemoteActionHandler<T extends StatefulWidget> on State<T> {
       if (!mounted) return;
 
       final message = switch (error.code) {
-        'IR_EMITTER_UNAVAILABLE' =>
-          'No usable IR emitter is available.',
+        'IR_EMITTER_UNAVAILABLE' => 'No usable IR emitter is available.',
         'UNSUPPORTED_IR_FREQUENCY' =>
           'The device does not support a sufficiently close carrier frequency.',
         'IR_TRANSMISSION_NOT_CONFIRMED' =>
@@ -997,38 +980,34 @@ class TVControlScreen extends StatefulWidget {
   State<TVControlScreen> createState() => _TVControlScreenState();
 }
 
-class _TVControlScreenState
-    extends State<TVControlScreen>
+class _TVControlScreenState extends State<TVControlScreen>
     with _IrRemoteActionHandler<TVControlScreen> {
-
   @override
   RemoteCommandMapper get actionMapper => widget.mapper;
 
   @override
   IrCommandSender get actionSender => widget.sender;
 
-    late String deviceBrandCombo;
+  late String deviceBrandCombo;
 
-    @override
-    void initState() {
-      super.initState();
-      deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
-    }
+  @override
+  void initState() {
+    super.initState();
+    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
+  }
 
-    @override
-    Widget build(BuildContext context) {
-
-      const double circularButtonSize = 64.0;
-      const double capsuleButtonWidth = 80.0;
-      const double capsuleButtonHeight = 160.0;
-      final double placeholderButtonWidth = (MediaQuery.of(context).size.width - 60) / 3;
-      const double placeholderButtonHeight = 50.0;
+  @override
+  Widget build(BuildContext context) {
+    const double circularButtonSize = 64.0;
+    const double capsuleButtonWidth = 80.0;
+    const double capsuleButtonHeight = 160.0;
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false, //  back button
         backgroundColor: const Color(0xFF222222), // Set AppBar color
-        iconTheme: const IconThemeData(color: Colors.white), // Set back button color
+        iconTheme:
+            const IconThemeData(color: Colors.white), // Set back button color
         title: Text(
           'Control $deviceBrandCombo', // Display deviceName and brand in title
           style: const TextStyle(color: Colors.white), // Set AppBar text color
@@ -1036,16 +1015,19 @@ class _TVControlScreenState
         centerTitle: true,
         actions: [
           IconButton(
-            icon: Icon(
-              MyDevicesManager().isFavorite(deviceBrandCombo) ? Icons.favorite : Icons.favorite_border,
-              color: MyDevicesManager().isFavorite(deviceBrandCombo) ? Colors.red : Colors.white,
-            ),
-            onPressed: () {
-              setState(() {
-                MyDevicesManager().toggleFavorite(deviceBrandCombo);
-            });
-            }
-          ),
+              icon: Icon(
+                MyDevicesManager().isFavorite(deviceBrandCombo)
+                    ? Icons.favorite
+                    : Icons.favorite_border,
+                color: MyDevicesManager().isFavorite(deviceBrandCombo)
+                    ? Colors.red
+                    : Colors.white,
+              ),
+              onPressed: () {
+                setState(() {
+                  MyDevicesManager().toggleFavorite(deviceBrandCombo);
+                });
+              }),
         ],
       ),
       body: Container(
@@ -1101,26 +1083,33 @@ class _TVControlScreenState
                     onAction: _handleAction,
                   ),
                   const SizedBox(width: 20.0),
-                  _buildConcentricCircleButton(
-                    context,
-                    140.0,
-                    Colors.white,
-                    onUp: widget.mapper.supports(RemoteAction.up)
-                        ? () => _handleAction(RemoteAction.up)
-                        : null,
-                    onDown: widget.mapper.supports(RemoteAction.down)
-                        ? () => _handleAction(RemoteAction.down)
-                        : null,
-                    onLeft: widget.mapper.supports(RemoteAction.left)
-                        ? () => _handleAction(RemoteAction.left)
-                        : null,
-                    onRight: widget.mapper.supports(RemoteAction.right)
-                        ? () => _handleAction(RemoteAction.right)
-                        : null,
-                    onSelect: widget.mapper.supports(RemoteAction.select)
-                        ? () => _handleAction(RemoteAction.select)
-                        : null,
-                  ),
+                  if ([
+                    RemoteAction.up,
+                    RemoteAction.down,
+                    RemoteAction.left,
+                    RemoteAction.right,
+                    RemoteAction.select,
+                  ].any(widget.mapper.supports))
+                    _buildConcentricCircleButton(
+                      context,
+                      140.0,
+                      Colors.white,
+                      onUp: widget.mapper.supports(RemoteAction.up)
+                          ? () => _handleAction(RemoteAction.up)
+                          : null,
+                      onDown: widget.mapper.supports(RemoteAction.down)
+                          ? () => _handleAction(RemoteAction.down)
+                          : null,
+                      onLeft: widget.mapper.supports(RemoteAction.left)
+                          ? () => _handleAction(RemoteAction.left)
+                          : null,
+                      onRight: widget.mapper.supports(RemoteAction.right)
+                          ? () => _handleAction(RemoteAction.right)
+                          : null,
+                      onSelect: widget.mapper.supports(RemoteAction.select)
+                          ? () => _handleAction(RemoteAction.select)
+                          : null,
+                    ),
                   const SizedBox(width: 20.0),
                   _buildCapabilityCapsule(
                     context: context,
@@ -1145,17 +1134,17 @@ class _TVControlScreenState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     _buildActionButton(
-                        mapper: widget.mapper,
-                        action: RemoteAction.exit,
-                        button: _buildCircularButton(
-                          context,
-                          circularButtonSize,
-                          'Back',
-                          Icons.keyboard_backspace_rounded,
-                          Colors.white,
-                          onPressed: () => _handleAction(RemoteAction.exit),
-                        ),
+                      mapper: widget.mapper,
+                      action: RemoteAction.back,
+                      button: _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Back',
+                        Icons.keyboard_backspace_rounded,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.back),
                       ),
+                    ),
                     _buildActionButton(
                       mapper: widget.mapper,
                       action: RemoteAction.source,
@@ -1181,48 +1170,17 @@ class _TVControlScreenState
                       ),
                     ),
                     _buildActionButton(
-                        mapper: widget.mapper,
-                        action: RemoteAction.home,
-                        button: _buildCircularButton(
-                          context,
-                          circularButtonSize,
-                          'Home',
-                          Icons.home_filled,
-                          Colors.white,
-                          onPressed: () => _handleAction(RemoteAction.home),
-                        ),
+                      mapper: widget.mapper,
+                      action: RemoteAction.home,
+                      button: _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Home',
+                        Icons.home_filled,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.home),
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20.0),
-              Wrap(
-                spacing: 10.0,
-                runSpacing: 10.0,
-                alignment: WrapAlignment.center,
-                children: List.generate(3, (index) {
-                  return _buildRoundedRectangularButton(context, placeholderButtonWidth, placeholderButtonHeight, 'Button ${index + 1}', Icons.add_circle_outlined, Colors.white);
-                }),
-              ),
-              const SizedBox(height: 20.0),
-              ElevatedButton(
-                onPressed: () {
-                  _showKeypad(context);
-                },
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.all(8.0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                  backgroundColor: const Color(0xFF454545),
-                  foregroundColor: Colors.white,
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.dialpad, color: Colors.white),
-                    SizedBox(width: 8.0),
-                    Text('Keypad', style: TextStyle(color: Colors.white)),
+                    ),
                   ],
                 ),
               ),
@@ -1265,14 +1223,12 @@ class _AirConditionerControlScreenState
   @override
   void initState() {
     super.initState();
-    deviceBrandCombo =
-        '${widget.profile.category} - ${widget.profile.brand}';
+    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final double buttonWidth =
-        (MediaQuery.of(context).size.width - 60) / 3;
+    final double buttonWidth = (MediaQuery.of(context).size.width - 60) / 3;
     const double buttonHeight = 50.0;
 
     return Scaffold(
@@ -1360,7 +1316,6 @@ class _AirConditionerControlScreenState
                     ),
                   ],
                 ),
-
                 _buildCapabilityCapsule(
                   context: context,
                   mapper: widget.mapper,
@@ -1375,7 +1330,6 @@ class _AirConditionerControlScreenState
                   color: Colors.white,
                   onAction: _handleAction,
                 ),
-
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1389,19 +1343,6 @@ class _AirConditionerControlScreenState
                         Icons.air,
                         Colors.white,
                         onPressed: () => _handleAction(RemoteAction.fanSpeed),
-                      ),
-                    ),
-                    const SizedBox(height: 8.0),
-                    _buildActionButton(
-                      mapper: widget.mapper,
-                      action: RemoteAction.select,
-                      button: _buildCircularButton(
-                        context,
-                        buttonWidth / 2,
-                        'OK',
-                        Icons.check,
-                        Colors.white,
-                        onPressed: () => _handleAction(RemoteAction.select),
                       ),
                     ),
                   ],
@@ -1461,12 +1402,10 @@ class ProjectorControlScreen extends StatefulWidget {
   });
 
   @override
-  State<ProjectorControlScreen> createState() =>
-      _ProjectorControlScreenState();
+  State<ProjectorControlScreen> createState() => _ProjectorControlScreenState();
 }
 
-class _ProjectorControlScreenState
-    extends State<ProjectorControlScreen>
+class _ProjectorControlScreenState extends State<ProjectorControlScreen>
     with _IrRemoteActionHandler<ProjectorControlScreen> {
   @override
   RemoteCommandMapper get actionMapper => widget.mapper;
@@ -1479,8 +1418,7 @@ class _ProjectorControlScreenState
   @override
   void initState() {
     super.initState();
-    deviceBrandCombo =
-        '${widget.profile.category} - ${widget.profile.brand}';
+    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
   }
 
   @override
@@ -1489,8 +1427,7 @@ class _ProjectorControlScreenState
     const double capsuleButtonWidth = 80.0;
     const double capsuleButtonHeight = 160.0;
 
-    final double buttonWidth =
-        (MediaQuery.of(context).size.width - 60) / 3;
+    final double buttonWidth = (MediaQuery.of(context).size.width - 60) / 3;
 
     const double buttonHeight = 50.0;
 
@@ -1557,7 +1494,6 @@ class _ProjectorControlScreenState
                       ),
                     ],
                   ),
-
                   _buildCapabilityCapsule(
                     context: context,
                     mapper: widget.mapper,
@@ -1572,7 +1508,6 @@ class _ProjectorControlScreenState
                     color: Colors.white,
                     onAction: _handleAction,
                   ),
-
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -1608,42 +1543,41 @@ class _ProjectorControlScreenState
 
               const SizedBox(height: 20.0),
 
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [],
-                ),
-              ),
-
               const SizedBox(height: 20.0),
 
               // Directional pad
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildConcentricCircleButton(
-                    context,
-                    240.0,
-                    Colors.white,
-                    onUp: widget.mapper.supports(RemoteAction.up)
-                        ? () => _handleAction(RemoteAction.up)
-                        : null,
-                    onDown: widget.mapper.supports(RemoteAction.down)
-                        ? () => _handleAction(RemoteAction.down)
-                        : null,
-                    onLeft: widget.mapper.supports(RemoteAction.left)
-                        ? () => _handleAction(RemoteAction.left)
-                        : null,
-                    onRight: widget.mapper.supports(RemoteAction.right)
-                        ? () => _handleAction(RemoteAction.right)
-                        : null,
-                    onSelect: widget.mapper.supports(RemoteAction.select)
-                        ? () => _handleAction(RemoteAction.select)
-                        : null,
-                  ),
-                ],
-              ),
+              if ([
+                RemoteAction.up,
+                RemoteAction.down,
+                RemoteAction.left,
+                RemoteAction.right,
+                RemoteAction.select,
+              ].any(widget.mapper.supports))
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildConcentricCircleButton(
+                      context,
+                      240.0,
+                      Colors.white,
+                      onUp: widget.mapper.supports(RemoteAction.up)
+                          ? () => _handleAction(RemoteAction.up)
+                          : null,
+                      onDown: widget.mapper.supports(RemoteAction.down)
+                          ? () => _handleAction(RemoteAction.down)
+                          : null,
+                      onLeft: widget.mapper.supports(RemoteAction.left)
+                          ? () => _handleAction(RemoteAction.left)
+                          : null,
+                      onRight: widget.mapper.supports(RemoteAction.right)
+                          ? () => _handleAction(RemoteAction.right)
+                          : null,
+                      onSelect: widget.mapper.supports(RemoteAction.select)
+                          ? () => _handleAction(RemoteAction.select)
+                          : null,
+                    ),
+                  ],
+                ),
 
               const SizedBox(height: 20.0),
 
@@ -1850,8 +1784,7 @@ Widget _buildPowerControls(
           color,
           onPressed: () => onAction(RemoteAction.powerOn),
         ),
-      if (hasPowerOn && hasPowerOff)
-        const SizedBox(height: 8),
+      if (hasPowerOn && hasPowerOff) const SizedBox(height: 8),
       if (hasPowerOff)
         _buildCircularButton(
           context,
@@ -1863,74 +1796,6 @@ Widget _buildPowerControls(
         ),
     ],
   );
-}
-
-void _showKeypad(BuildContext context) {
-showModalBottomSheet(
-  context: context,
-  builder: (context) {
-    return Container(
-      color: const Color(0xFF222222),
-      padding: const EdgeInsets.all(16.0),
-      height: MediaQuery.of(context).size.height * 0.5,
-      child: Column(
-        children: [
-          Wrap(
-            spacing: 8.0,
-            runSpacing: 8.0,
-            children: [
-              for (int i = 1; i <= 9; i++)
-                _buildKeypadButton(context, i, getLabel(i)),
-              SizedBox(
-                width: (MediaQuery.of(context).size.width - 64) / 3,
-              ),
-              _buildKeypadButton(context, 0, getLabel(0)),
-              SizedBox(
-                width: (MediaQuery.of(context).size.width - 64) / 3,
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
-Widget _buildKeypadButton(BuildContext context, int number, String label) {
-  return SizedBox(
-    width: (MediaQuery.of(context).size.width - 64) / 3,
-    child: Column(
-      children: [
-        ElevatedButton(
-          onPressed: () {
-            // Add functionality for number buttons
-          },
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.all(16.0),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.0),
-            ),
-            backgroundColor: const Color(0xFF454545),
-            foregroundColor: Colors.white,
-          ),
-          child: Text('$number', style: const TextStyle(fontSize: 24.0)),
-        ),
-        Text(label, style: const TextStyle(color: Colors.orange)),
-      ],
-    ),
-  );
-}
-
-String getLabel(int number) {
-  const labels = ['@', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ', '.,#'];
-  if (number >= 1 && number <= 9) {
-    return labels[number - 1];
-  } else if (number == 0) {
-    return labels[9];
-  } else {
-    return '';
-  }
 }
 
 Widget _buildCircularButton(
@@ -2153,7 +2018,6 @@ Widget _buildConcentricCircleButton(
     ],
   );
 }
-
 
 Widget _buildArrowButton(
   BuildContext context,
