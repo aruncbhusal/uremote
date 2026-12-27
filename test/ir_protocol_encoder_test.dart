@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uremote/models/ir_command.dart';
 import 'package:uremote/services/ir_protocol_encoder.dart';
@@ -15,6 +14,33 @@ void main() {
       if (space == 1690) {
         value |= 1 << bit;
       }
+    }
+
+    return value;
+  }
+
+  int decodeProtocolBits(
+    List<int> pattern,
+    int startIndex,
+    int bitCount, {
+    required int zeroSpace,
+    required int oneSpace,
+    bool lsbFirst = true,
+  }) {
+    var value = 0;
+
+    for (var bit = 0; bit < bitCount; bit++) {
+      final space = pattern[startIndex + bit * 2 + 1];
+      final decodedBit = space == oneSpace ? 1 : 0;
+      final bitIndex = lsbFirst ? bit : bitCount - bit - 1;
+
+      expect(
+        space == zeroSpace || space == oneSpace,
+        isTrue,
+        reason: 'Unexpected bit space at bit $bit: $space',
+      );
+
+      value |= decodedBit << bitIndex;
     }
 
     return value;
@@ -145,9 +171,9 @@ void main() {
         6,
         (bit) => dataPattern[12 + bit * 2 + 1] == 1692 ? 1 : 0,
       ).asMap().entries.fold<int>(
-        0,
-        (value, entry) => value | (entry.value << entry.key),
-      );
+            0,
+            (value, entry) => value | (entry.value << entry.key),
+          );
 
       expect(decodedSubdevice, 0);
     });
@@ -168,6 +194,431 @@ void main() {
     });
   });
 
+  group('NEC1 encoding', () {
+    test('uses the NEC initial frame for one-shot commands', () {
+      const command = IrCommand(
+        functionName: 'POWER',
+        protocol: 'NEC1',
+        device: '4',
+        subdevice: '-1',
+        function: '196',
+      );
+
+      final nec = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'NEC',
+          device: '4',
+          subdevice: '-1',
+          function: '196',
+        ),
+      );
+
+      final nec1 = encoder.encode(command);
+
+      expect(nec1.frequency, nec.frequency);
+      expect(nec1.pattern, nec.pattern);
+      expect(nec1.hasValidPattern, isTrue);
+    });
+  });
+
+  group('Sony SIRC encoding', () {
+    test('encodes Sony12 with command before 5-bit address', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'Sony12',
+          device: '7',
+          subdevice: '-1',
+          function: '53',
+        ),
+      );
+
+      expect(signal.frequency, 40000);
+      expect(signal.pattern.take(2).toList(), [2400, 600]);
+
+      // SIRC sends the 7-bit command first, LSB-first.
+      expect(signal.pattern[2], 1200); // Function bit 0 is 1.
+      expect(signal.pattern[4], 600); // Function bit 1 is 0.
+
+      // Three frames, each beginning 45 ms after the previous one.
+      expect(signal.pattern[26], 2400);
+      expect(signal.pattern[52], 2400);
+      expect(signal.hasValidPattern, isTrue);
+      expect(signal.duration, lessThan(2000000));
+    });
+
+    test('encodes Sony15 with an 8-bit address', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'Sony15',
+          device: '135',
+          subdevice: '-1',
+          function: '53',
+        ),
+      );
+
+      expect(signal.frequency, 40000);
+      expect(signal.pattern.take(2).toList(), [2400, 600]);
+
+      // 15-bit frames: 2 header timings + 29 data timings.
+      // Each of the first two frames also has an inter-frame gap.
+      expect(signal.pattern[32], 2400);
+      expect(signal.pattern[64], 2400);
+      expect(signal.hasValidPattern, isTrue);
+    });
+
+    test('rejects an address outside the Sony12 range', () {
+      expect(
+        () => encoder.encode(
+          const IrCommand(
+            functionName: 'INVALID',
+            protocol: 'Sony12',
+            device: '32',
+            subdevice: '-1',
+            function: '1',
+          ),
+        ),
+        throwsRangeError,
+      );
+    });
+
+    test('rejects a command outside the 7-bit SIRC range', () {
+      expect(
+        () => encoder.encode(
+          const IrCommand(
+            functionName: 'INVALID',
+            protocol: 'Sony15',
+            device: '1',
+            subdevice: '-1',
+            function: '128',
+          ),
+        ),
+        throwsRangeError,
+      );
+    });
+  });
+
+  group('JVC encoding', () {
+    test('encodes address and command LSB-first', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'JVC',
+          device: '135',
+          subdevice: '-1',
+          function: '42',
+        ),
+      );
+
+      expect(signal.frequency, 38000);
+      expect(signal.pattern.take(2).toList(), [8400, 4200]);
+      expect(signal.pattern.length, 35);
+
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          2,
+          8,
+          zeroSpace: 526,
+          oneSpace: 1578,
+        ),
+        135,
+      );
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          18,
+          8,
+          zeroSpace: 526,
+          oneSpace: 1578,
+        ),
+        42,
+      );
+
+      expect(signal.pattern.last, 526);
+      expect(signal.hasValidPattern, isTrue);
+    });
+  });
+
+  group('Panasonic encoding', () {
+    test('encodes the 48-bit frame with OEM bytes and checksum', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'Panasonic',
+          device: '135',
+          subdevice: '78',
+          function: '23',
+        ),
+      );
+
+      expect(signal.frequency, 37000);
+      expect(signal.pattern.take(2).toList(), [3456, 1728]);
+      expect(signal.pattern.length, 99);
+
+      final bytes = List.generate(
+        6,
+        (index) => decodeProtocolBits(
+          signal.pattern,
+          2 + index * 16,
+          8,
+          zeroSpace: 432,
+          oneSpace: 1296,
+        ),
+      );
+
+      expect(bytes, [2, 32, 135, 78, 23, 135 ^ 78 ^ 23]);
+      expect(signal.pattern.last, 432);
+      expect(signal.hasValidPattern, isTrue);
+    });
+  });
+
+  group('Samsung encoding', () {
+    test('encodes the 32-bit address and command frame', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'Samsung',
+          device: '7',
+          subdevice: '7',
+          function: '42',
+        ),
+      );
+
+      expect(signal.frequency, 38000);
+      expect(signal.pattern.take(2).toList(), [4480, 4480]);
+      expect(signal.pattern.length, 67);
+
+      final bytes = List.generate(
+        4,
+        (index) => decodeProtocolBits(
+          signal.pattern,
+          2 + index * 16,
+          8,
+          zeroSpace: 560,
+          oneSpace: 1690,
+        ),
+      );
+
+      expect(bytes, [7, 7, 42, 42 ^ 0xFF]);
+      expect(signal.pattern.last, 560);
+      expect(signal.hasValidPattern, isTrue);
+    });
+  });
+
+  group('Apple encoding', () {
+    test('encodes D, S, parity, F and remote ID fields', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'KEY_MENU',
+          protocol: 'Apple',
+          device: '238',
+          subdevice: '135',
+          function: '1',
+        ),
+      );
+
+      expect(signal.frequency, 38400);
+      expect(signal.pattern.take(2).toList(), [9024, 4512]);
+      expect(signal.pattern.length, 67);
+
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          2,
+          8,
+          zeroSpace: 564,
+          oneSpace: 1692,
+        ),
+        238,
+      );
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          18,
+          8,
+          zeroSpace: 564,
+          oneSpace: 1692,
+        ),
+        135,
+      );
+
+      // F=0 and I=1 have an odd number of set bits, so C=0.
+      expect(signal.pattern[34], 564);
+      expect(signal.pattern[35], 564);
+
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          50,
+          8,
+          zeroSpace: 564,
+          oneSpace: 1692,
+        ),
+        1,
+      );
+
+      expect(signal.pattern.last, 564);
+      expect(signal.hasValidPattern, isTrue);
+    });
+  });
+
+  group('Aiwa encoding', () {
+    test('encodes the 42-bit frame with complemented fields', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'Aiwa',
+          device: '25',
+          subdevice: '1',
+          function: '42',
+        ),
+      );
+
+      expect(signal.frequency, 38000);
+      expect(signal.pattern.take(2).toList(), [8800, 4400]);
+      expect(signal.pattern.length, 87);
+
+      final fields = [
+        decodeProtocolBits(
+          signal.pattern,
+          2,
+          8,
+          zeroSpace: 550,
+          oneSpace: 1650,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          18,
+          5,
+          zeroSpace: 550,
+          oneSpace: 1650,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          28,
+          8,
+          zeroSpace: 550,
+          oneSpace: 1650,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          44,
+          5,
+          zeroSpace: 550,
+          oneSpace: 1650,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          54,
+          8,
+          zeroSpace: 550,
+          oneSpace: 1650,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          70,
+          8,
+          zeroSpace: 550,
+          oneSpace: 1650,
+        ),
+      ];
+
+      expect(fields, [25, 1, 25 ^ 0xFF, 1 ^ 0x1F, 42, 42 ^ 0xFF]);
+      expect(signal.pattern.last, 550);
+      expect(signal.hasValidPattern, isTrue);
+    });
+  });
+
+  group('RCA encoding', () {
+    test('encodes the 24-bit frame MSB-first at 58 kHz', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'RCA',
+          device: '15',
+          subdevice: '-1',
+          function: '42',
+        ),
+      );
+
+      expect(signal.frequency, 58000);
+      expect(signal.pattern.take(2).toList(), [3680, 3680]);
+      expect(signal.pattern.length, 51);
+
+      final fields = [
+        decodeProtocolBits(
+          signal.pattern,
+          2,
+          4,
+          zeroSpace: 920,
+          oneSpace: 1840,
+          lsbFirst: false,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          10,
+          8,
+          zeroSpace: 920,
+          oneSpace: 1840,
+          lsbFirst: false,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          26,
+          4,
+          zeroSpace: 920,
+          oneSpace: 1840,
+          lsbFirst: false,
+        ),
+        decodeProtocolBits(
+          signal.pattern,
+          34,
+          8,
+          zeroSpace: 920,
+          oneSpace: 1840,
+          lsbFirst: false,
+        ),
+      ];
+
+      expect(fields, [15, 42, 0, 42 ^ 0xFF]);
+      expect(signal.pattern.last, 460);
+      expect(signal.hasValidPattern, isTrue);
+    });
+  });
+
+  group('Protocol registry', () {
+    test('recognizes all Attempt 1 protocols', () {
+      for (final protocol in [
+        'NEC',
+        'NEC1',
+        'Samsung20',
+        'Sony12',
+        'Sony15',
+        'JVC',
+        'Panasonic',
+        'Samsung',
+        'Apple',
+        'Aiwa',
+        'RCA',
+      ]) {
+        expect(
+          IrProtocolEncoder.supportsProtocol(protocol),
+          isTrue,
+          reason: '$protocol should be supported',
+        );
+      }
+    });
+
+    test('normalizes protocol names', () {
+      expect(IrProtocolEncoder.supportsProtocol('samsung-20'), isTrue);
+      expect(IrProtocolEncoder.supportsProtocol('sony 12'), isTrue);
+      expect(IrProtocolEncoder.supportsProtocol('unknown'), isFalse);
+    });
+  });
+
   test('rejects unsupported protocols', () {
     expect(
       () => encoder.encode(
@@ -182,7 +633,6 @@ void main() {
       throwsA(isA<UnsupportedError>()),
     );
   });
-
 
   test('NEC handles standard address with subdevice -1', () {
     const command = IrCommand(
@@ -209,5 +659,4 @@ void main() {
     expect(dataPattern[17], 1690);
     expect(dataPattern[19], 1690);
   });
-
 }
