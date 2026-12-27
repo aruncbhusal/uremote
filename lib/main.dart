@@ -5,12 +5,16 @@ import 'services/remote_command_mapper.dart';
 import 'services/ir_diagnostic_service.dart';
 import 'services/ir_hardware_service.dart';
 import 'services/ir_command_sender.dart';
+import 'services/favorite_device_manager.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-void main() {
+late final FavoriteDeviceManager favoriteDevices;
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  favoriteDevices = await FavoriteDeviceManager.create();
   runApp(const URemoteApp());
 }
 
@@ -67,94 +71,138 @@ class HomeScreen extends StatelessWidget {
       ),
       body: Container(
         color: const Color(0xFF222222),
-        child: SingleChildScrollView(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: ElevatedButton(
-                    onPressed: () {
-                      // Navigate to the My Devices screen
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => MyDevicesScreen(
-                              myDevices: MyDevicesManager().myDevices),
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16.0),
-                      backgroundColor: const Color(
-                          0xFF454545), // Background color of the button
-                      foregroundColor: Colors.white, // Text color
-                      minimumSize: const Size(
-                          double.infinity, 50), // Button spans full width
-                    ),
-                    child: const Text(
-                      'My Devices',
-                      style: TextStyle(fontSize: 18.0),
-                    ),
-                  ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight,
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Wrap(
-                    spacing: 10.0,
-                    runSpacing: 10.0,
-                    alignment: WrapAlignment.center,
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const MyDevicesScreen(),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16.0),
+                            backgroundColor: const Color(0xFF454545),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(double.infinity, 50),
+                          ),
+                          child: const Text(
+                            'My Devices',
+                            style: TextStyle(fontSize: 18.0),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Wrap(
+                          spacing: 10.0,
+                          runSpacing: 10.0,
+                          alignment: WrapAlignment.center,
+                          children: <Widget>[
+                            _buildSquareButton(
+                              context,
+                              buttonSize,
+                              'TV',
+                              Icons.tv,
+                              Colors.white,
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const BrandScreen(deviceName: 'TV'),
+                                  ),
+                                );
+                              },
+                            ),
+                            _buildSquareButton(
+                              context,
+                              buttonSize,
+                              'Air Conditioner',
+                              Icons.ac_unit,
+                              Colors.white,
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const BrandScreen(
+                                      deviceName: 'Air Conditioner',
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            _buildSquareButton(
+                              context,
+                              buttonSize,
+                              'Projector',
+                              Icons.videocam,
+                              Colors.white,
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const BrandScreen(
+                                        deviceName: 'Projector'),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10.0),
                       _buildSquareButton(
-                          context, buttonSize, 'TV', Icons.tv, Colors.white),
-                      _buildSquareButton(context, buttonSize, 'Air Conditioner',
-                          Icons.ac_unit, Colors.white),
-                      _buildSquareButton(context, buttonSize, 'Projector',
-                          Icons.videocam, Colors.white),
-                      _buildSquareButton(context, buttonSize, 'Coming Soon...',
-                          Icons.more_horiz, Colors.white),
+                        context,
+                        buttonSize - 24,
+                        'Add your own device',
+                        Icons.add,
+                        Colors.white,
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(
-                    height:
-                        10.0), // Add spacing between the Wrap and the new button
-                _buildSquareButton(context, buttonSize - 24,
-                    'Add your own device', Icons.add, Colors.white),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildSquareButton(BuildContext context, double size, String label,
-      IconData icon, Color color) {
+  Widget _buildSquareButton(
+    BuildContext context,
+    double size,
+    String label,
+    IconData icon,
+    Color color, {
+    VoidCallback? onPressed,
+  }) {
     return SizedBox(
       width: size,
       height: size,
       child: ElevatedButton(
-        onPressed: () {
-          if (label != 'Coming Soon...' && label != 'Add your own device') {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => BrandScreen(deviceName: label)),
-            );
-          } else if (label == 'Add your own device') {
-            // Handle add your own device action
-          }
-        },
+        onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           padding: const EdgeInsets.all(8.0),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12.0),
           ),
-          backgroundColor:
-              const Color(0xFF454545), // Background color of the button
-          foregroundColor: color, // Text and icon color
+          backgroundColor: const Color(0xFF454545),
+          foregroundColor: color,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -720,99 +768,65 @@ class CommandListScreen extends StatelessWidget {
   }
 }
 
-class MyDevicesScreen extends StatelessWidget {
-  final List<String> myDevices;
-
-  const MyDevicesScreen({required this.myDevices, super.key});
+class MyDevicesScreen extends StatefulWidget {
+  const MyDevicesScreen({super.key});
 
   @override
+  State<MyDevicesScreen> createState() => _MyDevicesScreenState();
+}
+
+class _MyDevicesScreenState extends State<MyDevicesScreen> {
+  @override
   Widget build(BuildContext context) {
+    final devices = favoriteDevices.favorites;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Devices'),
         backgroundColor: const Color(0xFF222222),
       ),
-      body: ListView.builder(
-        itemCount: myDevices.length,
-        itemBuilder: (context, index) {
-          return ListTile(
-            title: Text(
-              myDevices[index],
-              style: const TextStyle(color: Colors.white),
-            ),
-            onTap: () async {
-              final parts = myDevices[index].split(' - ');
-
-              if (parts.length != 2) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Invalid saved device entry.')),
-                );
-                return;
-              }
-
-              final deviceType = parts[0];
-              final brand = parts[1];
-
-              try {
-                final profiles = await DeviceRepository.instance.getProfiles(
-                  deviceType,
-                  brand,
-                );
-
-                if (!context.mounted) return;
-
-                if (profiles.length == 1) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => DeviceControl(profile: profiles.first),
-                    ),
-                  );
-                } else {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProfileScreen(profiles: profiles),
-                    ),
-                  );
-                }
-              } catch (error) {
-                if (!context.mounted) return;
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Could not open device: $error')),
-                );
-              }
-            },
-          );
-        },
-      ),
       backgroundColor: const Color(0xFF222222),
+      body: devices.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'No favorite devices yet.\n'
+                  'Open a remote and tap the heart icon to save it.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ),
+            )
+          : ListView.builder(
+              itemCount: devices.length,
+              itemBuilder: (context, index) {
+                final profile = devices[index];
+
+                return ListTile(
+                  title: Text(
+                    '${profile.brand} - ${profile.displayName}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  subtitle: Text(
+                    profile.category,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  onTap: () async {
+                    await Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DeviceControl(profile: profile),
+                      ),
+                    );
+
+                    if (!mounted) return;
+                    setState(() {});
+                  },
+                );
+              },
+            ),
     );
-  }
-}
-
-class MyDevicesManager {
-  static final MyDevicesManager _instance = MyDevicesManager._internal();
-
-  factory MyDevicesManager() {
-    return _instance;
-  }
-
-  MyDevicesManager._internal();
-
-  List<String> myDevices = [];
-
-  bool isFavorite(String device) {
-    return myDevices.contains(device);
-  }
-
-  void toggleFavorite(String device) {
-    if (isFavorite(device)) {
-      myDevices.remove(device);
-    } else {
-      myDevices.add(device);
-    }
   }
 }
 
@@ -887,6 +901,18 @@ mixin _IrRemoteActionHandler<T extends StatefulWidget> on State<T> {
           duration: const Duration(seconds: 2),
         ),
       );
+  }
+
+  Future<void> _toggleFavorite(DeviceProfile profile) async {
+    try {
+      await favoriteDevices.toggleFavorite(profile);
+
+      if (!mounted) return;
+
+      setState(() {});
+    } catch (error) {
+      _showMessage('Could not update favorites: $error');
+    }
   }
 }
 
@@ -988,13 +1014,8 @@ class _TVControlScreenState extends State<TVControlScreen>
   @override
   IrCommandSender get actionSender => widget.sender;
 
-  late String deviceBrandCombo;
-
-  @override
-  void initState() {
-    super.initState();
-    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
-  }
+  String get deviceBrandCombo =>
+      '${widget.profile.category} - ${widget.profile.brand}';
 
   @override
   Widget build(BuildContext context) {
@@ -1015,19 +1036,16 @@ class _TVControlScreenState extends State<TVControlScreen>
         centerTitle: true,
         actions: [
           IconButton(
-              icon: Icon(
-                MyDevicesManager().isFavorite(deviceBrandCombo)
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: MyDevicesManager().isFavorite(deviceBrandCombo)
-                    ? Colors.red
-                    : Colors.white,
-              ),
-              onPressed: () {
-                setState(() {
-                  MyDevicesManager().toggleFavorite(deviceBrandCombo);
-                });
-              }),
+            icon: Icon(
+              favoriteDevices.isFavorite(widget.profile)
+                  ? Icons.favorite
+                  : Icons.favorite_border,
+              color: favoriteDevices.isFavorite(widget.profile)
+                  ? Colors.red
+                  : Colors.white,
+            ),
+            onPressed: () => _toggleFavorite(widget.profile),
+          ),
         ],
       ),
       body: Container(
@@ -1219,13 +1237,8 @@ class _AirConditionerControlScreenState
   @override
   IrCommandSender get actionSender => widget.sender;
 
-  late String deviceBrandCombo;
-
-  @override
-  void initState() {
-    super.initState();
-    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
-  }
+  String get deviceBrandCombo =>
+      '${widget.profile.category} - ${widget.profile.brand}';
 
   @override
   Widget build(BuildContext context) {
@@ -1244,18 +1257,14 @@ class _AirConditionerControlScreenState
         actions: [
           IconButton(
             icon: Icon(
-              MyDevicesManager().isFavorite(deviceBrandCombo)
+              favoriteDevices.isFavorite(widget.profile)
                   ? Icons.favorite
                   : Icons.favorite_border,
-              color: MyDevicesManager().isFavorite(deviceBrandCombo)
+              color: favoriteDevices.isFavorite(widget.profile)
                   ? Colors.red
                   : Colors.white,
             ),
-            onPressed: () {
-              setState(() {
-                MyDevicesManager().toggleFavorite(deviceBrandCombo);
-              });
-            },
+            onPressed: () => _toggleFavorite(widget.profile),
           ),
         ],
       ),
@@ -1414,13 +1423,8 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
   @override
   IrCommandSender get actionSender => widget.sender;
 
-  late String deviceBrandCombo;
-
-  @override
-  void initState() {
-    super.initState();
-    deviceBrandCombo = '${widget.profile.category} - ${widget.profile.brand}';
-  }
+  String get deviceBrandCombo =>
+      '${widget.profile.category} - ${widget.profile.brand}';
 
   @override
   Widget build(BuildContext context) {
@@ -1445,18 +1449,14 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
         actions: [
           IconButton(
             icon: Icon(
-              MyDevicesManager().isFavorite(deviceBrandCombo)
+              favoriteDevices.isFavorite(widget.profile)
                   ? Icons.favorite
                   : Icons.favorite_border,
-              color: MyDevicesManager().isFavorite(deviceBrandCombo)
+              color: favoriteDevices.isFavorite(widget.profile)
                   ? Colors.red
                   : Colors.white,
             ),
-            onPressed: () {
-              setState(() {
-                MyDevicesManager().toggleFavorite(deviceBrandCombo);
-              });
-            },
+            onPressed: () => _toggleFavorite(widget.profile),
           ),
         ],
       ),
