@@ -2,6 +2,20 @@ import '../models/ir_command.dart';
 import '../models/ir_signal.dart';
 
 class IrProtocolEncoder {
+  // RC5/RC6 toggle state persists across encoder instances for this app session.
+  // The first frame for a device uses toggle=0; subsequent key presses alternate.
+  static final Map<String, int> _toggleStates = {};
+
+  int _nextToggle(String protocol, IrCommand command) {
+    final key =
+        '$protocol:${command.device.trim()}:${command.subdevice.trim()}';
+    final previous = _toggleStates[key];
+    final next = previous == null ? 0 : previous ^ 1;
+
+    _toggleStates[key] = next;
+    return next;
+  }
+
   static const Set<String> supportedProtocols = {
     'NEC',
     'NEC1',
@@ -14,6 +28,9 @@ class IrProtocolEncoder {
     'APPLE',
     'AIWA',
     'RCA',
+    'RC5',
+    'RC6',
+    'SHARP',
   };
 
   /// Returns whether this encoder can generate a one-shot frame for [protocol].
@@ -31,6 +48,9 @@ class IrProtocolEncoder {
   ///
   /// Apple IRDB mapping: device/subdevice are the Apple D/S bytes;
   /// function is the 8-bit remote ID I. The 7-bit F field is zero.
+  ///
+  /// RC5 and RC6 maintain per-device toggle state across key presses.
+  /// Held-key repeat sequences are not implemented.
   IrSignal encode(IrCommand command) {
     final protocol = _normalizeProtocol(command.protocol);
 
@@ -65,6 +85,15 @@ class IrProtocolEncoder {
 
       case 'RCA':
         return _encodeRca(command);
+
+      case 'RC5':
+        return _encodeRc5(command);
+
+      case 'RC6':
+        return _encodeRc6(command);
+
+      case 'SHARP':
+        return _encodeSharp(command);
 
       default:
         throw UnsupportedError(
@@ -443,6 +472,237 @@ class IrProtocolEncoder {
     pattern.add(unit);
 
     return IrSignal(frequency: 58000, pattern: pattern);
+  }
+
+  IrSignal _encodeRc5(IrCommand command) {
+    final address = _parseField(command.device, 'RC5 address', 0x1F);
+    final commandValue = _parseField(
+      command.function,
+      'RC5 command',
+      0x7F,
+    );
+    _requireNoSubdevice(command.subdevice, 'RC5');
+
+    const unit = 889;
+    final toggle = _nextToggle('RC5', command);
+
+    // Standard RC5 uses S1=1. S2 is the field bit:
+    // 1 for commands 0-63, 0 for extended commands 64-127.
+    final fieldBit = commandValue < 0x40 ? 1 : 0;
+    final commandBits = commandValue & 0x3F;
+
+    final bits = <int>[
+      1,
+      fieldBit,
+      toggle,
+    ];
+
+    for (var bit = 4; bit >= 0; bit--) {
+      bits.add((address >> bit) & 1);
+    }
+
+    for (var bit = 5; bit >= 0; bit--) {
+      bits.add((commandBits >> bit) & 1);
+    }
+
+    // RC5 Manchester encoding:
+    // 0 = mark, space; 1 = space, mark.
+    final halfBits = <bool>[];
+
+    for (final bit in bits) {
+      if (bit == 1) {
+        halfBits
+          ..add(false)
+          ..add(true);
+      } else {
+        halfBits
+          ..add(true)
+          ..add(false);
+      }
+    }
+
+    // The first start bit begins with an idle half-bit. ConsumerIrManager
+    // patterns must start with a mark, so omit that leading idle interval.
+    while (halfBits.isNotEmpty && !halfBits.first) {
+      halfBits.removeAt(0);
+    }
+
+    // The final idle interval is an implicit trailing gap.
+    while (halfBits.isNotEmpty && !halfBits.last) {
+      halfBits.removeLast();
+    }
+
+    final pattern = <int>[];
+
+    for (final isMark in halfBits) {
+      _appendLevel(pattern, isMark, unit);
+    }
+
+    return IrSignal(frequency: 36000, pattern: pattern);
+  }
+
+  IrSignal _encodeRc6(IrCommand command) {
+    final address = _parseField(command.device, 'RC6 address', 0xFF);
+    final function = _parseField(command.function, 'RC6 function', 0xFF);
+    _requireNoSubdevice(command.subdevice, 'RC6');
+
+    const unit = 444;
+    final toggle = _nextToggle('RC6', command);
+
+    // RC6 Mode 0 leader: 6T mark followed by 2T space.
+    final pattern = <int>[
+      unit * 6,
+      unit * 2,
+    ];
+
+    // Header: start bit 1, followed by Mode 000.
+    for (final bit in [1, 0, 0, 0]) {
+      _appendManchesterBit(pattern, bit, unit);
+    }
+
+    // RC6 toggle symbol has double-width halves (2T each).
+    // Toggle 0 = space then mark; toggle 1 = mark then space.
+    if (toggle == 1) {
+      _appendLevel(pattern, true, unit * 2);
+      _appendLevel(pattern, false, unit * 2);
+    } else {
+      _appendLevel(pattern, false, unit * 2);
+      _appendLevel(pattern, true, unit * 2);
+    }
+
+    // Address and command are both transmitted MSB-first.
+    for (var bit = 7; bit >= 0; bit--) {
+      _appendManchesterBit(pattern, (address >> bit) & 1, unit);
+    }
+
+    for (var bit = 7; bit >= 0; bit--) {
+      _appendManchesterBit(pattern, (function >> bit) & 1, unit);
+    }
+
+    // The trailing signal-free interval is implicit. Remove the final
+    // space if the last data bit ended with one.
+    if (pattern.length.isEven) {
+      pattern.removeLast();
+    }
+
+    return IrSignal(frequency: 36000, pattern: pattern);
+  }
+
+  IrSignal _encodeSharp(IrCommand command) {
+    final device = _parseField(command.device, 'Sharp address', 0x1F);
+    final function = _parseField(command.function, 'Sharp function', 0xFF);
+    _requireNoSubdevice(command.subdevice, 'Sharp');
+
+    const unit = 264;
+    final pattern = <int>[];
+
+    // Sharp sends two halves:
+    // D:5, F:8, 1:2, stop mark, gap
+    // D:5, ~F:8, 2:2, stop mark, gap
+    //
+    // Data fields are transmitted LSB-first.
+    _appendSharpHalf(
+      pattern,
+      device: device,
+      function: function,
+      constant: 1,
+      unit: unit,
+      includeGap: true,
+    );
+
+    _appendSharpHalf(
+      pattern,
+      device: device,
+      function: function ^ 0xFF,
+      constant: 2,
+      unit: unit,
+      includeGap: false,
+    );
+
+    return IrSignal(frequency: 38000, pattern: pattern);
+  }
+
+  void _appendSharpHalf(
+    List<int> pattern, {
+    required int device,
+    required int function,
+    required int constant,
+    required int unit,
+    required bool includeGap,
+  }) {
+    _appendBits(
+      pattern,
+      device,
+      5,
+      markDuration: unit,
+      zeroSpace: unit * 3,
+      oneSpace: unit * 7,
+    );
+
+    _appendBits(
+      pattern,
+      function,
+      8,
+      markDuration: unit,
+      zeroSpace: unit * 3,
+      oneSpace: unit * 7,
+    );
+
+    // The fixed two-bit field is 01 in the first half and 10 in the second.
+    _appendBits(
+      pattern,
+      constant,
+      2,
+      markDuration: unit,
+      zeroSpace: unit * 3,
+      oneSpace: unit * 7,
+    );
+
+    // Stop mark.
+    pattern.add(unit);
+
+    if (includeGap) {
+      pattern.add(unit * 165);
+    }
+  }
+
+  void _appendManchesterBit(
+    List<int> pattern,
+    int bit,
+    int unit,
+  ) {
+    if (bit == 1) {
+      _appendLevel(pattern, true, unit);
+      _appendLevel(pattern, false, unit);
+    } else {
+      _appendLevel(pattern, false, unit);
+      _appendLevel(pattern, true, unit);
+    }
+  }
+
+  void _appendLevel(
+    List<int> pattern,
+    bool isMark,
+    int duration,
+  ) {
+    if (pattern.isEmpty) {
+      if (!isMark) {
+        throw StateError('IR signal cannot begin with a space.');
+      }
+
+      pattern.add(duration);
+      return;
+    }
+
+    // An odd-length pattern ends with a mark; an even-length one ends
+    // with a space. Merge adjacent intervals of the same level.
+    final lastIsMark = pattern.length.isOdd;
+
+    if (lastIsMark == isMark) {
+      pattern[pattern.length - 1] += duration;
+    } else {
+      pattern.add(duration);
+    }
   }
 
   void _appendBits(

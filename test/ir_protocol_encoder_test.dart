@@ -46,6 +46,48 @@ void main() {
     return value;
   }
 
+  List<bool> expandSignalLevels(List<int> pattern, int unit) {
+    final levels = <bool>[];
+
+    for (var i = 0; i < pattern.length; i++) {
+      expect(
+        pattern[i] % unit,
+        0,
+        reason: 'Duration ${pattern[i]} is not a multiple of $unit.',
+      );
+
+      levels.addAll(
+        List<bool>.filled(
+          pattern[i] ~/ unit,
+          i.isEven,
+        ),
+      );
+    }
+
+    return levels;
+  }
+
+  int decodeManchesterBits(
+    List<bool> levels,
+    int startHalfBit,
+    int bitCount, {
+    bool markSpaceIsOne = false,
+  }) {
+    var value = 0;
+
+    for (var bit = 0; bit < bitCount; bit++) {
+      final first = levels[startHalfBit + bit * 2];
+      final second = levels[startHalfBit + bit * 2 + 1];
+
+      expect(first, isNot(second));
+
+      final decodedBit = first == markSpaceIsOne ? 1 : 0;
+      value = (value << 1) | decodedBit;
+    }
+
+    return value;
+  }
+
   group('NEC encoding', () {
     test('encodes an extended NEC frame with correct byte order', () {
       final signal = encoder.encode(
@@ -589,6 +631,325 @@ void main() {
     });
   });
 
+  group('RC5 encoding', () {
+    test('encodes address, command and initial toggle correctly', () {
+      final rc5Encoder = IrProtocolEncoder();
+
+      final signal = rc5Encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'RC5',
+          device: '31',
+          subdevice: '-1',
+          function: '12',
+        ),
+      );
+
+      expect(signal.frequency, 36000);
+      expect(signal.hasValidPattern, isTrue);
+      expect(signal.duration, lessThan(2000000));
+
+      final levels = [
+        false,
+        ...expandSignalLevels(signal.pattern, 889),
+      ];
+
+      if (levels.length.isOdd) {
+        levels.add(false);
+      }
+
+      expect(levels.length, 28);
+
+      expect(decodeManchesterBits(levels, 0, 1), 1);
+      expect(decodeManchesterBits(levels, 2, 1), 1);
+      expect(decodeManchesterBits(levels, 4, 1), 0);
+      expect(decodeManchesterBits(levels, 6, 5), 31);
+      expect(decodeManchesterBits(levels, 16, 6), 12);
+    });
+
+    test('toggles between successive key presses for the same device', () {
+      final rc5Encoder = IrProtocolEncoder();
+
+      const command = IrCommand(
+        functionName: 'POWER',
+        protocol: 'RC5',
+        device: '30',
+        subdevice: '-1',
+        function: '12',
+      );
+
+      final first = rc5Encoder.encode(command);
+      final second = rc5Encoder.encode(command);
+
+      final firstLevels = [
+        false,
+        ...expandSignalLevels(first.pattern, 889),
+      ];
+      final secondLevels = [
+        false,
+        ...expandSignalLevels(second.pattern, 889),
+      ];
+
+      expect(decodeManchesterBits(firstLevels, 4, 1), 0);
+      expect(decodeManchesterBits(secondLevels, 4, 1), 1);
+    });
+
+    test('rejects an address outside the five-bit range', () {
+      expect(
+        () => encoder.encode(
+          const IrCommand(
+            functionName: 'INVALID',
+            protocol: 'RC5',
+            device: '32',
+            subdevice: '-1',
+            function: '1',
+          ),
+        ),
+        throwsRangeError,
+      );
+    });
+
+    test('shares toggle state across commands on the same device', () {
+      final rc5Encoder = IrProtocolEncoder();
+
+      final first = rc5Encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'RC5',
+          device: '29',
+          subdevice: '-1',
+          function: '12',
+        ),
+      );
+
+      final second = rc5Encoder.encode(
+        const IrCommand(
+          functionName: 'VOLUME_UP',
+          protocol: 'RC5',
+          device: '29',
+          subdevice: '-1',
+          function: '16',
+        ),
+      );
+
+      final firstLevels = [
+        false,
+        ...expandSignalLevels(first.pattern, 889),
+      ];
+      final secondLevels = [
+        false,
+        ...expandSignalLevels(second.pattern, 889),
+      ];
+
+      expect(decodeManchesterBits(firstLevels, 4, 1), 0);
+      expect(decodeManchesterBits(secondLevels, 4, 1), 1);
+    });
+  });
+
+  group('RC6 encoding', () {
+    test('encodes Mode 0 header, address and command', () {
+      final rc6Encoder = IrProtocolEncoder();
+
+      final signal = rc6Encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'RC6',
+          device: '0',
+          subdevice: '-1',
+          function: '12',
+        ),
+      );
+
+      expect(signal.frequency, 36000);
+      expect(signal.pattern.take(2).toList(), [2664, 888]);
+      expect(signal.hasValidPattern, isTrue);
+      expect(signal.duration, lessThan(2000000));
+
+      final levels = expandSignalLevels(signal.pattern, 444);
+
+      if (levels.length.isOdd) {
+        levels.add(false);
+      }
+
+      expect(levels.take(6), everyElement(isTrue));
+      expect(levels.skip(6).take(2), everyElement(isFalse));
+
+      // Start bit + Mode 000.
+      expect(
+          decodeManchesterBits(
+            levels,
+            8,
+            4,
+            markSpaceIsOne: true,
+          ),
+          8);
+
+      // First toggle is 0: space 2T, mark 2T.
+      expect(levels.skip(16).take(2), everyElement(isFalse));
+      expect(levels.skip(18).take(2), everyElement(isTrue));
+
+      expect(
+          decodeManchesterBits(
+            levels,
+            20,
+            8,
+            markSpaceIsOne: true,
+          ),
+          0);
+      expect(
+          decodeManchesterBits(
+            levels,
+            36,
+            8,
+            markSpaceIsOne: true,
+          ),
+          12);
+    });
+
+    test('toggles between successive key presses for the same device', () {
+      final rc6Encoder = IrProtocolEncoder();
+
+      const command = IrCommand(
+        functionName: 'POWER',
+        protocol: 'RC6',
+        device: '255',
+        subdevice: '-1',
+        function: '12',
+      );
+
+      final first = rc6Encoder.encode(command);
+      final second = rc6Encoder.encode(command);
+
+      final firstLevels = expandSignalLevels(first.pattern, 444);
+      final secondLevels = expandSignalLevels(second.pattern, 444);
+
+      // Toggle 0 starts with space; toggle 1 starts with mark.
+      expect(firstLevels[16], isFalse);
+      expect(secondLevels[16], isTrue);
+    });
+
+    test('rejects a function outside the eight-bit range', () {
+      expect(
+        () => encoder.encode(
+          const IrCommand(
+            functionName: 'INVALID',
+            protocol: 'RC6',
+            device: '0',
+            subdevice: '-1',
+            function: '256',
+          ),
+        ),
+        throwsRangeError,
+      );
+    });
+  });
+
+  group('Sharp encoding', () {
+    test('encodes both halves with complemented function', () {
+      final signal = encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'Sharp',
+          device: '17',
+          subdevice: '-1',
+          function: '198',
+        ),
+      );
+
+      expect(signal.frequency, 38000);
+      expect(signal.pattern.length, 63);
+      expect(signal.pattern.first, 264);
+      expect(signal.pattern[30], 264);
+      expect(signal.pattern[31], 264 * 165);
+      expect(signal.pattern[32], 264);
+      expect(signal.pattern.last, 264);
+      expect(signal.hasValidPattern, isTrue);
+
+      // First half: D, F, fixed field 01.
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          0,
+          5,
+          zeroSpace: 792,
+          oneSpace: 1848,
+        ),
+        17,
+      );
+
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          10,
+          8,
+          zeroSpace: 792,
+          oneSpace: 1848,
+        ),
+        198,
+      );
+
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          26,
+          2,
+          zeroSpace: 792,
+          oneSpace: 1848,
+        ),
+        1,
+      );
+
+      // Second half: D, inverse F, fixed field 10.
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          32,
+          5,
+          zeroSpace: 792,
+          oneSpace: 1848,
+        ),
+        17,
+      );
+
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          42,
+          8,
+          zeroSpace: 792,
+          oneSpace: 1848,
+        ),
+        198 ^ 0xFF,
+      );
+
+      expect(
+        decodeProtocolBits(
+          signal.pattern,
+          58,
+          2,
+          zeroSpace: 792,
+          oneSpace: 1848,
+        ),
+        2,
+      );
+    });
+
+    test('rejects an address outside the five-bit range', () {
+      expect(
+        () => encoder.encode(
+          const IrCommand(
+            functionName: 'INVALID',
+            protocol: 'Sharp',
+            device: '32',
+            subdevice: '-1',
+            function: '1',
+          ),
+        ),
+        throwsRangeError,
+      );
+    });
+  });
+
   group('Protocol registry', () {
     test('recognizes all Attempt 1 protocols', () {
       for (final protocol in [
@@ -603,6 +964,9 @@ void main() {
         'Apple',
         'Aiwa',
         'RCA',
+        'RC5',
+        'RC6',
+        'Sharp',
       ]) {
         expect(
           IrProtocolEncoder.supportsProtocol(protocol),
