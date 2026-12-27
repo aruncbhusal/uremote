@@ -30,6 +30,7 @@ enum RemoteAction {
 
   play,
   pause,
+  playPause,
   stop,
   rewind,
   forward,
@@ -41,6 +42,8 @@ enum RemoteAction {
   swing,
   timerOn,
   timerOff,
+  timerToggle,
+  timer,
   sleep,
 
   freeze,
@@ -172,13 +175,13 @@ class RemoteCommandMapper {
     RemoteAction.play: [
       'KEY_PLAY',
       'PLAY',
-      'PLAY_PAUSE',
-      'KEY_SELECT_PLAY_PAUSE',
-      'KEY_PLAY_PAUSE_ALT',
     ],
     RemoteAction.pause: [
       'KEY_PAUSE',
+    ],
+    RemoteAction.playPause: [
       'PLAY_PAUSE',
+      'KEY_SELECT_PLAY_PAUSE',
       'KEY_PLAY_PAUSE_ALT',
     ],
     RemoteAction.stop: [
@@ -225,13 +228,16 @@ class RemoteCommandMapper {
     RemoteAction.timerOn: [
       'TIMER START',
       'TIMER ON',
-      'TIMER ON/OFF',
-      'TIMER',
     ],
     RemoteAction.timerOff: [
       'TIMER STOP',
       'TIMER OFF',
+    ],
+    RemoteAction.timerToggle: [
       'TIMER ON/OFF',
+    ],
+    RemoteAction.timer: [
+      'TIMER',
     ],
     RemoteAction.sleep: [
       'SLEEP',

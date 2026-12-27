@@ -1060,21 +1060,24 @@ class _TVControlScreenState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildCircularButton(
+                    _buildPowerControls(
                       context,
+                      widget.mapper,
                       circularButtonSize,
-                      'Power',
-                      Icons.power_settings_new,
                       Colors.red,
-                      onPressed: () => _handleAction(RemoteAction.power),
+                      _handleAction,
                     ),
-                    _buildCircularButton(
-                      context,
-                      circularButtonSize,
-                      'Mute',
-                      Icons.volume_off,
-                      Colors.white,
-                      onPressed: () => _handleAction(RemoteAction.mute),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.mute,
+                      button: _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Mute',
+                        Icons.volume_off,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.mute),
+                      ),
                     ),
                   ],
                 ),
@@ -1083,41 +1086,55 @@ class _TVControlScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildCapsuleButton(
-                    context,
-                    capsuleButtonWidth,
-                    capsuleButtonHeight,
-                    'Volume Up',
-                    Icons.volume_up,
-                    'Volume Down',
-                    Icons.volume_down,
-                    Colors.white,
-                    onPressed1: () => _handleAction(RemoteAction.volumeUp),
-                    onPressed2: () => _handleAction(RemoteAction.volumeDown),
+                  _buildCapabilityCapsule(
+                    context: context,
+                    mapper: widget.mapper,
+                    width: capsuleButtonWidth,
+                    height: capsuleButtonHeight,
+                    label1: 'Volume Up',
+                    icon1: Icons.volume_up,
+                    action1: RemoteAction.volumeUp,
+                    label2: 'Volume Down',
+                    icon2: Icons.volume_down,
+                    action2: RemoteAction.volumeDown,
+                    color: Colors.white,
+                    onAction: _handleAction,
                   ),
                   const SizedBox(width: 20.0),
                   _buildConcentricCircleButton(
                     context,
                     140.0,
                     Colors.white,
-                    onUp: () => _handleAction(RemoteAction.up),
-                    onDown: () => _handleAction(RemoteAction.down),
-                    onLeft: () => _handleAction(RemoteAction.left),
-                    onRight: () => _handleAction(RemoteAction.right),
-                    onSelect: () => _handleAction(RemoteAction.select),
+                    onUp: widget.mapper.supports(RemoteAction.up)
+                        ? () => _handleAction(RemoteAction.up)
+                        : null,
+                    onDown: widget.mapper.supports(RemoteAction.down)
+                        ? () => _handleAction(RemoteAction.down)
+                        : null,
+                    onLeft: widget.mapper.supports(RemoteAction.left)
+                        ? () => _handleAction(RemoteAction.left)
+                        : null,
+                    onRight: widget.mapper.supports(RemoteAction.right)
+                        ? () => _handleAction(RemoteAction.right)
+                        : null,
+                    onSelect: widget.mapper.supports(RemoteAction.select)
+                        ? () => _handleAction(RemoteAction.select)
+                        : null,
                   ),
                   const SizedBox(width: 20.0),
-                  _buildCapsuleButton(
-                    context,
-                    capsuleButtonWidth,
-                    capsuleButtonHeight,
-                    'Channel Up',
-                    Icons.arrow_upward,
-                    'Channel Down',
-                    Icons.arrow_downward,
-                    Colors.white,
-                    onPressed1: () => _handleAction(RemoteAction.channelUp),
-                    onPressed2: () => _handleAction(RemoteAction.channelDown),
+                  _buildCapabilityCapsule(
+                    context: context,
+                    mapper: widget.mapper,
+                    width: capsuleButtonWidth,
+                    height: capsuleButtonHeight,
+                    label1: 'Channel Up',
+                    icon1: Icons.arrow_upward,
+                    action1: RemoteAction.channelUp,
+                    label2: 'Channel Down',
+                    icon2: Icons.arrow_downward,
+                    action2: RemoteAction.channelDown,
+                    color: Colors.white,
+                    onAction: _handleAction,
                   ),
                 ],
               ),
@@ -1127,38 +1144,54 @@ class _TVControlScreenState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildCircularButton(
-                      context,
-                      circularButtonSize,
-                      'Back',
-                      Icons.keyboard_backspace_rounded,
-                      Colors.white,
-                      onPressed: () => _handleAction(RemoteAction.back),
+                    _buildActionButton(
+                        mapper: widget.mapper,
+                        action: RemoteAction.exit,
+                        button: _buildCircularButton(
+                          context,
+                          circularButtonSize,
+                          'Back',
+                          Icons.keyboard_backspace_rounded,
+                          Colors.white,
+                          onPressed: () => _handleAction(RemoteAction.exit),
+                        ),
+                      ),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.source,
+                      button: _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Source',
+                        Icons.screen_share_rounded,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.source),
+                      ),
                     ),
-                    _buildCircularButton(
-                      context,
-                      circularButtonSize,
-                      'Source',
-                      Icons.screen_share_rounded,
-                      Colors.white,
-                      onPressed: () => _handleAction(RemoteAction.source),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.menu,
+                      button: _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Menu',
+                        Icons.menu,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.menu),
+                      ),
                     ),
-                    _buildCircularButton(
-                      context,
-                      circularButtonSize,
-                      'Menu',
-                      Icons.menu,
-                      Colors.white,
-                      onPressed: () => _handleAction(RemoteAction.menu),
-                    ),
-                    _buildCircularButton(
-                      context,
-                      circularButtonSize,
-                      'Home',
-                      Icons.home,
-                      Colors.white,
-                      onPressed: () => _handleAction(RemoteAction.home),
-                    ),
+                    _buildActionButton(
+                        mapper: widget.mapper,
+                        action: RemoteAction.home,
+                        button: _buildCircularButton(
+                          context,
+                          circularButtonSize,
+                          'Home',
+                          Icons.home_filled,
+                          Colors.white,
+                          onPressed: () => _handleAction(RemoteAction.home),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -1281,14 +1314,12 @@ class _AirConditionerControlScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildCircularButton(
+                _buildPowerControls(
                   context,
+                  widget.mapper,
                   buttonWidth / 2,
-                  'Power',
-                  Icons.power_settings_new,
                   Colors.red,
-                  onPressed: () =>
-                      _handleAction(RemoteAction.power),
+                  _handleAction,
                 ),
               ],
             ),
@@ -1302,64 +1333,76 @@ class _AirConditionerControlScreenState
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _buildCircularButton(
-                      context,
-                      buttonWidth / 2,
-                      'Mode',
-                      Icons.ac_unit,
-                      Colors.white,
-                      onPressed: () =>
-                          _handleAction(RemoteAction.mode),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.mode,
+                      button: _buildCircularButton(
+                        context,
+                        buttonWidth / 2,
+                        'Mode',
+                        Icons.ac_unit,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.mode),
+                      ),
                     ),
                     const SizedBox(height: 8.0),
-                    _buildCircularButton(
-                      context,
-                      buttonWidth / 2,
-                      'Set',
-                      Icons.settings,
-                      Colors.white,
-                      onPressed: () =>
-                          _handleAction(RemoteAction.select),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.select,
+                      button: _buildCircularButton(
+                        context,
+                        buttonWidth / 2,
+                        'Set',
+                        Icons.settings,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.select),
+                      ),
                     ),
                   ],
                 ),
 
-                _buildCapsuleButton(
-                  context,
-                  buttonWidth / 2 + 20.0,
-                  buttonHeight * 4,
-                  'Temperature Up',
-                  Icons.arrow_drop_up,
-                  'Temperature Down',
-                  Icons.arrow_drop_down,
-                  Colors.white,
-                  onPressed1: () =>
-                      _handleAction(RemoteAction.temperatureUp),
-                  onPressed2: () =>
-                      _handleAction(RemoteAction.temperatureDown),
+                _buildCapabilityCapsule(
+                  context: context,
+                  mapper: widget.mapper,
+                  width: buttonWidth / 2 + 20.0,
+                  height: buttonHeight * 4,
+                  label1: 'Temperature Up',
+                  icon1: Icons.arrow_drop_up,
+                  action1: RemoteAction.temperatureUp,
+                  label2: 'Temperature Down',
+                  icon2: Icons.arrow_drop_down,
+                  action2: RemoteAction.temperatureDown,
+                  color: Colors.white,
+                  onAction: _handleAction,
                 ),
 
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _buildCircularButton(
-                      context,
-                      buttonWidth / 2,
-                      'Fan',
-                      Icons.air,
-                      Colors.white,
-                      onPressed: () =>
-                          _handleAction(RemoteAction.fanSpeed),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.fanSpeed,
+                      button: _buildCircularButton(
+                        context,
+                        buttonWidth / 2,
+                        'Fan',
+                        Icons.air,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.fanSpeed),
+                      ),
                     ),
                     const SizedBox(height: 8.0),
-                    _buildCircularButton(
-                      context,
-                      buttonWidth / 2,
-                      'OK',
-                      Icons.check,
-                      Colors.white,
-                      onPressed: () =>
-                          _handleAction(RemoteAction.select),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.select,
+                      button: _buildCircularButton(
+                        context,
+                        buttonWidth / 2,
+                        'OK',
+                        Icons.check,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.select),
+                      ),
                     ),
                   ],
                 ),
@@ -1369,31 +1412,12 @@ class _AirConditionerControlScreenState
             const SizedBox(height: 20.0),
 
             // Timer controls
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildRoundedRectangularButton(
-                  context,
-                  buttonWidth * 1.5,
-                  buttonHeight,
-                  'Timer On',
-                  Icons.timer,
-                  Colors.white,
-                  onPressed: () =>
-                      _handleAction(RemoteAction.timerOn),
-                ),
-                const SizedBox(width: 20.0),
-                _buildRoundedRectangularButton(
-                  context,
-                  buttonWidth * 1.5,
-                  buttonHeight,
-                  'Timer Off',
-                  Icons.timer_off,
-                  Colors.white,
-                  onPressed: () =>
-                      _handleAction(RemoteAction.timerOff),
-                ),
-              ],
+            _buildTimerControls(
+              context,
+              widget.mapper,
+              buttonWidth,
+              buttonHeight,
+              _handleAction,
             ),
 
             const SizedBox(height: 20.0),
@@ -1402,26 +1426,18 @@ class _AirConditionerControlScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildRoundedRectangularButton(
-                  context,
-                  buttonWidth * 1.5,
-                  buttonHeight,
-                  'H. Swing',
-                  Icons.compare_arrows_sharp,
-                  Colors.white,
-                  onPressed: () =>
-                      _handleAction(RemoteAction.swing),
-                ),
-                const SizedBox(width: 20.0),
-                _buildRoundedRectangularButton(
-                  context,
-                  buttonWidth * 1.5,
-                  buttonHeight,
-                  'V. Swing',
-                  Icons.keyboard_double_arrow_up_sharp,
-                  Colors.white,
-                  onPressed: () =>
-                      _handleAction(RemoteAction.swing),
+                _buildActionButton(
+                  mapper: widget.mapper,
+                  action: RemoteAction.swing,
+                  button: _buildRoundedRectangularButton(
+                    context,
+                    buttonWidth * 1.5,
+                    buttonHeight,
+                    'Swing',
+                    Icons.compare_arrows_sharp,
+                    Colors.white,
+                    onPressed: () => _handleAction(RemoteAction.swing),
+                  ),
                 ),
               ],
             ),
@@ -1473,10 +1489,10 @@ class _ProjectorControlScreenState
     const double capsuleButtonWidth = 80.0;
     const double capsuleButtonHeight = 160.0;
 
-    final double roundedRectangularButtonWidth =
+    final double buttonWidth =
         (MediaQuery.of(context).size.width - 60) / 3;
 
-    const double roundedRectangularButtonHeight = 50.0;
+    const double buttonHeight = 50.0;
 
     return Scaffold(
       appBar: AppBar(
@@ -1519,64 +1535,71 @@ class _ProjectorControlScreenState
                 children: [
                   Column(
                     children: [
-                      _buildCircularButton(
+                      _buildPowerControls(
                         context,
+                        widget.mapper,
                         circularButtonSize,
-                        'Power',
-                        Icons.power_settings_new,
                         Colors.blue,
-                        onPressed: () =>
-                            _handleAction(RemoteAction.power),
+                        _handleAction,
                       ),
                       const SizedBox(height: 16),
-                      _buildCircularButton(
-                        context,
-                        circularButtonSize,
-                        'Mute',
-                        Icons.volume_off,
-                        Colors.white,
-                        onPressed: () =>
-                            _handleAction(RemoteAction.mute),
+                      _buildActionButton(
+                        mapper: widget.mapper,
+                        action: RemoteAction.mute,
+                        button: _buildCircularButton(
+                          context,
+                          circularButtonSize,
+                          'Mute',
+                          Icons.volume_off,
+                          Colors.white,
+                          onPressed: () => _handleAction(RemoteAction.mute),
+                        ),
                       ),
                     ],
                   ),
 
-                  _buildCapsuleButton(
-                    context,
-                    capsuleButtonWidth,
-                    capsuleButtonHeight,
-                    'Volume Up',
-                    Icons.volume_up,
-                    'Volume Down',
-                    Icons.volume_down,
-                    Colors.white,
-                    onPressed1: () =>
-                        _handleAction(RemoteAction.volumeUp),
-                    onPressed2: () =>
-                        _handleAction(RemoteAction.volumeDown),
+                  _buildCapabilityCapsule(
+                    context: context,
+                    mapper: widget.mapper,
+                    width: capsuleButtonWidth,
+                    height: capsuleButtonHeight,
+                    label1: 'Volume Up',
+                    icon1: Icons.volume_up,
+                    action1: RemoteAction.volumeUp,
+                    label2: 'Volume Down',
+                    icon2: Icons.volume_down,
+                    action2: RemoteAction.volumeDown,
+                    color: Colors.white,
+                    onAction: _handleAction,
                   ),
 
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _buildCircularButton(
-                        context,
-                        circularButtonSize,
-                        'Back',
-                        Icons.keyboard_backspace_rounded,
-                        Colors.white,
-                        onPressed: () =>
-                            _handleAction(RemoteAction.exit),
+                      _buildActionButton(
+                        mapper: widget.mapper,
+                        action: RemoteAction.exit,
+                        button: _buildCircularButton(
+                          context,
+                          circularButtonSize,
+                          'Back',
+                          Icons.keyboard_backspace_rounded,
+                          Colors.white,
+                          onPressed: () => _handleAction(RemoteAction.exit),
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      _buildCircularButton(
-                        context,
-                        circularButtonSize,
-                        'Home',
-                        Icons.home_filled,
-                        Colors.white,
-                        onPressed: () =>
-                            _handleAction(RemoteAction.home),
+                      _buildActionButton(
+                        mapper: widget.mapper,
+                        action: RemoteAction.home,
+                        button: _buildCircularButton(
+                          context,
+                          circularButtonSize,
+                          'Home',
+                          Icons.home_filled,
+                          Colors.white,
+                          onPressed: () => _handleAction(RemoteAction.home),
+                        ),
                       ),
                     ],
                   ),
@@ -1603,16 +1626,21 @@ class _ProjectorControlScreenState
                     context,
                     240.0,
                     Colors.white,
-                    onUp: () =>
-                        _handleAction(RemoteAction.up),
-                    onDown: () =>
-                        _handleAction(RemoteAction.down),
-                    onLeft: () =>
-                        _handleAction(RemoteAction.left),
-                    onRight: () =>
-                        _handleAction(RemoteAction.right),
-                    onSelect: () =>
-                        _handleAction(RemoteAction.select),
+                    onUp: widget.mapper.supports(RemoteAction.up)
+                        ? () => _handleAction(RemoteAction.up)
+                        : null,
+                    onDown: widget.mapper.supports(RemoteAction.down)
+                        ? () => _handleAction(RemoteAction.down)
+                        : null,
+                    onLeft: widget.mapper.supports(RemoteAction.left)
+                        ? () => _handleAction(RemoteAction.left)
+                        : null,
+                    onRight: widget.mapper.supports(RemoteAction.right)
+                        ? () => _handleAction(RemoteAction.right)
+                        : null,
+                    onSelect: widget.mapper.supports(RemoteAction.select)
+                        ? () => _handleAction(RemoteAction.select)
+                        : null,
                   ),
                 ],
               ),
@@ -1625,23 +1653,29 @@ class _ProjectorControlScreenState
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildCircularButton(
-                      context,
-                      circularButtonSize,
-                      'Menu',
-                      Icons.menu,
-                      Colors.white,
-                      onPressed: () =>
-                          _handleAction(RemoteAction.menu),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.menu,
+                      button: _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Menu',
+                        Icons.menu,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.menu),
+                      ),
                     ),
-                    _buildCircularButton(
-                      context,
-                      circularButtonSize,
-                      'Source',
-                      Icons.electrical_services_rounded,
-                      Colors.white,
-                      onPressed: () =>
-                          _handleAction(RemoteAction.source),
+                    _buildActionButton(
+                      mapper: widget.mapper,
+                      action: RemoteAction.source,
+                      button: _buildCircularButton(
+                        context,
+                        circularButtonSize,
+                        'Source',
+                        Icons.electrical_services_rounded,
+                        Colors.white,
+                        onPressed: () => _handleAction(RemoteAction.source),
+                      ),
                     ),
                   ],
                 ),
@@ -1655,35 +1689,44 @@ class _ProjectorControlScreenState
                 runSpacing: 10.0,
                 alignment: WrapAlignment.center,
                 children: [
-                  _buildRoundedRectangularButton(
-                    context,
-                    roundedRectangularButtonWidth,
-                    roundedRectangularButtonHeight,
-                    'Rewind',
-                    Icons.fast_rewind_sharp,
-                    Colors.white,
-                    onPressed: () =>
-                        _handleAction(RemoteAction.rewind),
+                  _buildActionButton(
+                    mapper: widget.mapper,
+                    action: RemoteAction.rewind,
+                    button: _buildRoundedRectangularButton(
+                      context,
+                      buttonWidth,
+                      buttonHeight,
+                      'Rewind',
+                      Icons.fast_rewind_sharp,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.rewind),
+                    ),
                   ),
-                  _buildRoundedRectangularButton(
-                    context,
-                    roundedRectangularButtonWidth,
-                    roundedRectangularButtonHeight,
-                    'Play/Pause',
-                    Icons.pause,
-                    Colors.white,
-                    onPressed: () =>
-                        _handleAction(RemoteAction.play),
+                  _buildActionButton(
+                    mapper: widget.mapper,
+                    action: RemoteAction.playPause,
+                    button: _buildRoundedRectangularButton(
+                      context,
+                      buttonWidth,
+                      buttonHeight,
+                      'Play/Pause',
+                      Icons.play_arrow,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.playPause),
+                    ),
                   ),
-                  _buildRoundedRectangularButton(
-                    context,
-                    roundedRectangularButtonWidth,
-                    roundedRectangularButtonHeight,
-                    'Forward',
-                    Icons.fast_forward_sharp,
-                    Colors.white,
-                    onPressed: () =>
-                        _handleAction(RemoteAction.forward),
+                  _buildActionButton(
+                    mapper: widget.mapper,
+                    action: RemoteAction.forward,
+                    button: _buildRoundedRectangularButton(
+                      context,
+                      buttonWidth,
+                      buttonHeight,
+                      'Forward',
+                      Icons.fast_forward_sharp,
+                      Colors.white,
+                      onPressed: () => _handleAction(RemoteAction.forward),
+                    ),
                   ),
                 ],
               ),
@@ -1693,6 +1736,133 @@ class _ProjectorControlScreenState
       ),
     );
   }
+}
+
+Widget _buildTimerControls(
+  BuildContext context,
+  RemoteCommandMapper mapper,
+  double buttonWidth,
+  double buttonHeight,
+  ValueChanged<RemoteAction> onAction,
+) {
+  Widget timerButton(
+    String label,
+    IconData icon,
+    RemoteAction action,
+  ) {
+    return _buildRoundedRectangularButton(
+      context,
+      buttonWidth * 1.5,
+      buttonHeight,
+      label,
+      icon,
+      Colors.white,
+      onPressed: () => onAction(action),
+    );
+  }
+
+  if (mapper.supports(RemoteAction.timerToggle)) {
+    return timerButton(
+      'Timer On/Off',
+      Icons.timer,
+      RemoteAction.timerToggle,
+    );
+  }
+
+  if (mapper.supports(RemoteAction.timer)) {
+    return timerButton(
+      'Timer',
+      Icons.timer,
+      RemoteAction.timer,
+    );
+  }
+
+  final controls = <Widget>[];
+
+  if (mapper.supports(RemoteAction.timerOn)) {
+    controls.add(
+      timerButton('Timer On', Icons.timer, RemoteAction.timerOn),
+    );
+  }
+
+  if (mapper.supports(RemoteAction.timerOff)) {
+    if (controls.isNotEmpty) {
+      controls.add(const SizedBox(width: 20));
+    }
+
+    controls.add(
+      timerButton('Timer Off', Icons.timer_off, RemoteAction.timerOff),
+    );
+  }
+
+  if (controls.isEmpty) {
+    return const SizedBox.shrink();
+  }
+
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.spaceAround,
+    children: controls,
+  );
+}
+
+Widget _buildActionButton({
+  required RemoteCommandMapper mapper,
+  required RemoteAction action,
+  required Widget button,
+}) {
+  return mapper.supports(action) ? button : const SizedBox.shrink();
+}
+
+Widget _buildPowerControls(
+  BuildContext context,
+  RemoteCommandMapper mapper,
+  double buttonSize,
+  Color color,
+  ValueChanged<RemoteAction> onAction,
+) {
+  if (mapper.supports(RemoteAction.power)) {
+    return _buildCircularButton(
+      context,
+      buttonSize,
+      'Power',
+      Icons.power_settings_new,
+      color,
+      onPressed: () => onAction(RemoteAction.power),
+    );
+  }
+
+  final hasPowerOn = mapper.supports(RemoteAction.powerOn);
+  final hasPowerOff = mapper.supports(RemoteAction.powerOff);
+
+  if (!hasPowerOn && !hasPowerOff) {
+    return const SizedBox.shrink();
+  }
+
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (hasPowerOn)
+        _buildCircularButton(
+          context,
+          buttonSize,
+          'Power On',
+          Icons.power_settings_new,
+          color,
+          onPressed: () => onAction(RemoteAction.powerOn),
+        ),
+      if (hasPowerOn && hasPowerOff)
+        const SizedBox(height: 8),
+      if (hasPowerOff)
+        _buildCircularButton(
+          context,
+          buttonSize,
+          'Power Off',
+          Icons.power_settings_new,
+          color,
+          onPressed: () => onAction(RemoteAction.powerOff),
+        ),
+    ],
+  );
 }
 
 void _showKeypad(BuildContext context) {
@@ -1793,6 +1963,56 @@ Widget _buildCircularButton(
   );
 }
 
+Widget _buildCapabilityCapsule({
+  required BuildContext context,
+  required RemoteCommandMapper mapper,
+  required double width,
+  required double height,
+  required String label1,
+  required IconData icon1,
+  required RemoteAction action1,
+  required String label2,
+  required IconData icon2,
+  required RemoteAction action2,
+  required Color color,
+  required ValueChanged<RemoteAction> onAction,
+}) {
+  final hasFirst = mapper.supports(action1);
+  final hasSecond = mapper.supports(action2);
+
+  if (!hasFirst && !hasSecond) {
+    return const SizedBox.shrink();
+  }
+
+  if (hasFirst && hasSecond) {
+    return _buildCapsuleButton(
+      context,
+      width,
+      height,
+      label1,
+      icon1,
+      label2,
+      icon2,
+      color,
+      onPressed1: () => onAction(action1),
+      onPressed2: () => onAction(action2),
+    );
+  }
+
+  final action = hasFirst ? action1 : action2;
+  final label = hasFirst ? label1 : label2;
+  final icon = hasFirst ? icon1 : icon2;
+
+  return _buildCircularButton(
+    context,
+    width,
+    label,
+    icon,
+    color,
+    onPressed: () => onAction(action),
+  );
+}
+
 Widget _buildCapsuleButton(
   BuildContext context,
   double width,
@@ -1880,7 +2100,7 @@ Widget _buildConcentricCircleButton(
               context,
               Icons.arrow_drop_up,
               color,
-              onUp ?? () {},
+              onUp,
             ),
           ),
           Positioned(
@@ -1889,7 +2109,7 @@ Widget _buildConcentricCircleButton(
               context,
               Icons.arrow_drop_down,
               color,
-              onDown ?? () {},
+              onDown,
             ),
           ),
           Positioned(
@@ -1898,7 +2118,7 @@ Widget _buildConcentricCircleButton(
               context,
               Icons.arrow_left,
               color,
-              onLeft ?? () {},
+              onLeft,
             ),
           ),
           Positioned(
@@ -1907,7 +2127,7 @@ Widget _buildConcentricCircleButton(
               context,
               Icons.arrow_right,
               color,
-              onRight ?? () {},
+              onRight,
             ),
           ),
           SizedBox(
@@ -1935,7 +2155,12 @@ Widget _buildConcentricCircleButton(
 }
 
 
-Widget _buildArrowButton(BuildContext context, IconData icon, Color color, VoidCallback onPressed) {
+Widget _buildArrowButton(
+  BuildContext context,
+  IconData icon,
+  Color color,
+  VoidCallback? onPressed,
+) {
   return SizedBox(
     width: 48.0,
     height: 48.0,
