@@ -1082,14 +1082,14 @@ class _TVControlScreenState extends State<TVControlScreen>
                     color: Colors.white,
                     onAction: _handleAction,
                   ),
-                  const SizedBox(width: 20.0),
                   if ([
                     RemoteAction.up,
                     RemoteAction.down,
                     RemoteAction.left,
                     RemoteAction.right,
                     RemoteAction.select,
-                  ].any(widget.mapper.supports))
+                  ].any(widget.mapper.supports)) ...[
+                    const SizedBox(width: 20.0),
                     _buildConcentricCircleButton(
                       context,
                       140.0,
@@ -1110,7 +1110,8 @@ class _TVControlScreenState extends State<TVControlScreen>
                           ? () => _handleAction(RemoteAction.select)
                           : null,
                     ),
-                  const SizedBox(width: 20.0),
+                    const SizedBox(width: 20.0),
+                  ],
                   _buildCapabilityCapsule(
                     context: context,
                     mapper: widget.mapper,
@@ -1513,14 +1514,14 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
                     children: [
                       _buildActionButton(
                         mapper: widget.mapper,
-                        action: RemoteAction.exit,
+                        action: RemoteAction.back,
                         button: _buildCircularButton(
                           context,
                           circularButtonSize,
                           'Back',
                           Icons.keyboard_backspace_rounded,
                           Colors.white,
-                          onPressed: () => _handleAction(RemoteAction.exit),
+                          onPressed: () => _handleAction(RemoteAction.back),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -1541,18 +1542,14 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
                 ],
               ),
 
-              const SizedBox(height: 20.0),
-
-              const SizedBox(height: 20.0),
-
-              // Directional pad
               if ([
                 RemoteAction.up,
                 RemoteAction.down,
                 RemoteAction.left,
                 RemoteAction.right,
                 RemoteAction.select,
-              ].any(widget.mapper.supports))
+              ].any(widget.mapper.supports)) ...[
+                const SizedBox(height: 20.0),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -1578,8 +1575,8 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
                     ),
                   ],
                 ),
-
-              const SizedBox(height: 20.0),
+                const SizedBox(height: 20.0),
+              ],
 
               // Menu and Source
               Padding(
@@ -1868,13 +1865,28 @@ Widget _buildCapabilityCapsule({
   final label = hasFirst ? label1 : label2;
   final icon = hasFirst ? icon1 : icon2;
 
-  return _buildCircularButton(
-    context,
-    width,
-    label,
-    icon,
-    color,
-    onPressed: () => onAction(action),
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox(
+        width: width,
+        height: height,
+        child: ElevatedButton(
+          onPressed: () => onAction(action),
+          style: ElevatedButton.styleFrom(
+            padding: const EdgeInsets.all(8.0),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(30.0),
+            ),
+            backgroundColor: const Color(0xFF454545),
+            foregroundColor: color,
+          ),
+          child: Icon(icon, size: 32.0, color: color),
+        ),
+      ),
+      const SizedBox(height: 4.0),
+      Text(label, style: TextStyle(color: color)),
+    ],
   );
 }
 
