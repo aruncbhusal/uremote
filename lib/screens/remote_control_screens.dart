@@ -187,6 +187,7 @@ class _TVControlScreenState extends State<TVControlScreen>
     const double capsuleButtonHeight = 160.0;
 
     return Scaffold(
+      backgroundColor: const Color(0xFF222222),
       appBar: AppBar(
         backgroundColor: const Color(0xFF222222),
         iconTheme: const IconThemeData(color: Colors.white),
@@ -418,6 +419,7 @@ class _AirConditionerControlScreenState
     const double buttonHeight = 50.0;
 
     return Scaffold(
+      backgroundColor: const Color(0xFF222222),
       appBar: AppBar(
         backgroundColor: const Color(0xFF222222),
         title: Text(
@@ -594,6 +596,7 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
     const double capsuleButtonHeight = 160.0;
 
     return Scaffold(
+      backgroundColor: const Color(0xFF222222),
       appBar: AppBar(
         backgroundColor: const Color(0xFF222222),
         iconTheme: const IconThemeData(color: Colors.white),
