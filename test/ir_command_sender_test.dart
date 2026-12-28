@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:uremote/models/ir_command.dart';
 import 'package:uremote/models/ir_signal.dart';
 import 'package:uremote/services/ir_command_sender.dart';
+import 'package:uremote/services/ir_hardware_service.dart';
 import 'package:uremote/services/ir_transmitter.dart';
 
 class _FakeIrTransmitter extends IrTransmitter {
@@ -10,10 +11,15 @@ class _FakeIrTransmitter extends IrTransmitter {
 
   final int returnedFrequency;
   IrSignal? receivedSignal;
+  IrHardwareCapabilities? receivedCapabilities;
 
   @override
-  Future<int> transmit(IrSignal signal) async {
+  Future<int> transmit(
+    IrSignal signal, {
+    IrHardwareCapabilities? capabilities,
+  }) async {
     receivedSignal = signal;
+    receivedCapabilities = capabilities;
     return returnedFrequency;
   }
 }
@@ -32,7 +38,21 @@ void main() {
         function: '8',
       );
 
-      final result = await sender.send(command);
+      const capabilities = IrHardwareCapabilities(
+        serviceAvailable: true,
+        hasIrEmitter: true,
+        carrierFrequencyRanges: [
+          IrFrequencyRange(
+            minFrequency: 38000,
+            maxFrequency: 38000,
+          ),
+        ],
+      );
+
+      final result = await sender.send(
+        command,
+        capabilities: capabilities,
+      );
 
       expect(transmitter.receivedSignal, isNotNull);
       expect(transmitter.receivedSignal!.frequency, 38000);
@@ -43,6 +63,8 @@ void main() {
       expect(result.requestedFrequency, 38000);
       expect(result.transmittedFrequency, 38000);
       expect(result.patternLength, 67);
+      expect(transmitter.receivedCapabilities, same(capabilities));
+      expect(result.totalDuration, transmitter.receivedSignal!.duration);
     });
 
     test('encodes and sends a Samsung20 command', () async {

@@ -6,11 +6,13 @@ import 'package:uremote/services/ir_transmitter.dart';
 
 class FakeIrHardwareService extends IrHardwareService {
   final IrHardwareCapabilities capabilities;
+  int callCount = 0;
 
   FakeIrHardwareService(this.capabilities);
 
   @override
   Future<IrHardwareCapabilities> getCapabilities() async {
+    callCount++;
     return capabilities;
   }
 }
@@ -237,6 +239,43 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('uses supplied capabilities without querying hardware again',
+        () async {
+      var transmissionRequested = false;
+
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'transmit');
+        transmissionRequested = true;
+        return true;
+      });
+
+      final hardwareService = FakeIrHardwareService(
+        const IrHardwareCapabilities(
+          serviceAvailable: true,
+          hasIrEmitter: true,
+          carrierFrequencyRanges: [
+            IrFrequencyRange(
+              minFrequency: 38000,
+              maxFrequency: 38000,
+            ),
+          ],
+        ),
+      );
+
+      final transmitter = IrTransmitter(
+        hardwareService: hardwareService,
+      );
+
+      final frequency = await transmitter.transmit(
+        validSignal,
+        capabilities: availableHardware,
+      );
+
+      expect(frequency, 38000);
+      expect(hardwareService.callCount, 0);
+      expect(transmissionRequested, isTrue);
     });
   });
 }

@@ -51,18 +51,30 @@ class IrHardwareCapabilities {
 class IrHardwareService {
   static const MethodChannel _channel = MethodChannel('np.com.acb.uremote/ir');
 
-  Future<IrHardwareCapabilities> getCapabilities() async {
-    final result = await _channel.invokeMapMethod<String, dynamic>(
-      'getIrCapabilities',
-    );
+  Future<IrHardwareCapabilities>? _capabilitiesFuture;
 
-    if (result == null) {
-      throw PlatformException(
-        code: 'EMPTY_IR_RESPONSE',
-        message: 'Android returned an empty IR capability response.',
+  Future<IrHardwareCapabilities> getCapabilities() {
+    return _capabilitiesFuture ??= _loadCapabilities();
+  }
+
+  Future<IrHardwareCapabilities> _loadCapabilities() async {
+    try {
+      final result = await _channel.invokeMapMethod<String, dynamic>(
+        'getIrCapabilities',
       );
-    }
 
-    return IrHardwareCapabilities.fromMap(result);
+      if (result == null) {
+        throw PlatformException(
+          code: 'EMPTY_IR_RESPONSE',
+          message: 'Android returned an empty IR capability response.',
+        );
+      }
+
+      return IrHardwareCapabilities.fromMap(result);
+    } catch (_) {
+      // Permit a retry if the platform query failed.
+      _capabilitiesFuture = null;
+      rethrow;
+    }
   }
 }

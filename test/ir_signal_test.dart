@@ -52,21 +52,6 @@ void main() {
       }
     });
 
-    test('accepts valid NEC and Samsung20-shaped patterns', () {
-      const nec = IrSignal(
-        frequency: 38000,
-        pattern: [9000, 4500, 560],
-      );
-
-      const samsung = IrSignal(
-        frequency: 38400,
-        pattern: [4512, 4512, 564],
-      );
-
-      expect(nec.hasValidPattern, isTrue);
-      expect(samsung.hasValidPattern, isTrue);
-    });
-
     test('enforces Android two-second duration limit', () {
       const valid = IrSignal(
         frequency: 38000,

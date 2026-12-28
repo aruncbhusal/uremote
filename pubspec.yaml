@@ -12,7 +12,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.6
   csv: ^8.1.0
   shared_preferences: ^2.5.6
 

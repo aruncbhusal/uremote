@@ -1,75 +1,83 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uremote/models/ir_signal.dart';
+import 'package:uremote/models/ir_command.dart';
+import 'package:uremote/services/ir_command_sender.dart';
 import 'package:uremote/services/ir_diagnostic_service.dart';
-import 'package:uremote/services/ir_transmitter.dart';
+import 'package:uremote/services/ir_hardware_service.dart';
 
-class FakeIrTransmitter extends IrTransmitter {
-  IrSignal? transmittedSignal;
-  int frequencyToReturn = 38000;
+class _FakeIrCommandSender extends IrCommandSender {
+  IrCommand? receivedCommand;
+  IrHardwareCapabilities? receivedCapabilities;
   Object? errorToThrow;
 
   @override
-  Future<int> transmit(IrSignal signal) async {
-    transmittedSignal = signal;
+  Future<IrCommandSendResult> send(
+    IrCommand command, {
+    IrHardwareCapabilities? capabilities,
+  }) async {
+    receivedCommand = command;
+    receivedCapabilities = capabilities;
 
     if (errorToThrow != null) {
       throw errorToThrow!;
     }
 
-    return frequencyToReturn;
+    return IrCommandSendResult(
+      commandName: command.functionName,
+      protocol: command.protocol,
+      requestedFrequency: 38000,
+      transmittedFrequency: 38000,
+      patternLength: 67,
+      totalDuration: 68000,
+    );
   }
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('IrDiagnosticService', () {
-    test('loads, encodes and transmits the projector power command', () async {
-      final transmitter = FakeIrTransmitter();
+  const capabilities = IrHardwareCapabilities(
+    serviceAvailable: true,
+    hasIrEmitter: true,
+    carrierFrequencyRanges: [
+      IrFrequencyRange(
+        minFrequency: 38000,
+        maxFrequency: 38000,
+      ),
+    ],
+  );
 
-      final service = IrDiagnosticService(
-        transmitter: transmitter,
+  group('IrDiagnosticService', () {
+    test('selects and delegates the InFocus projector power command', () async {
+      final sender = _FakeIrCommandSender();
+      final service = IrDiagnosticService(sender: sender);
+
+      final result = await service.transmitProjectorPowerToggle(
+        capabilities: capabilities,
       );
 
-      final result = await service.transmitProjectorPowerToggle();
-
-      expect(transmitter.transmittedSignal, isNotNull);
+      expect(sender.receivedCommand, isNotNull);
+      expect(sender.receivedCommand!.functionName, 'POWER_TOGGLE');
+      expect(sender.receivedCommand!.protocol, 'NEC');
+      expect(sender.receivedCapabilities, same(capabilities));
 
       expect(result.commandName, 'POWER_TOGGLE');
       expect(result.protocol, 'NEC');
-      expect(result.requestedFrequency, 38000);
-      expect(result.transmittedFrequency, 38000);
-      expect(result.patternLength, 67);
-      expect(result.totalDuration, transmitter.transmittedSignal!.duration);
     });
 
-    test('reports the actual frequency returned by the transmitter', () async {
-      final transmitter = FakeIrTransmitter()..frequencyToReturn = 40000;
-
-      final service = IrDiagnosticService(
-        transmitter: transmitter,
-      );
-
-      final result = await service.transmitProjectorPowerToggle();
-
-      expect(result.requestedFrequency, 38000);
-      expect(result.transmittedFrequency, 40000);
-    });
-
-    test('propagates transmission failures', () async {
-      final transmitter = FakeIrTransmitter()
+    test('propagates sender failures', () async {
+      final sender = _FakeIrCommandSender()
         ..errorToThrow = PlatformException(
           code: 'IR_EMITTER_UNAVAILABLE',
           message: 'No IR emitter detected.',
         );
 
-      final service = IrDiagnosticService(
-        transmitter: transmitter,
-      );
+      final service = IrDiagnosticService(sender: sender);
 
       await expectLater(
-        service.transmitProjectorPowerToggle(),
+        service.transmitProjectorPowerToggle(
+          capabilities: capabilities,
+        ),
         throwsA(
           isA<PlatformException>().having(
             (error) => error.code,

@@ -171,6 +171,16 @@ class HomeScreen extends StatelessWidget {
                         'Add your own device',
                         Icons.add,
                         Colors.white,
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Custom device profiles are not supported yet. '
+                                'Contributions are welcome on GitHub.',
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -232,7 +242,7 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
   late Future<IrHardwareCapabilities> _capabilitiesFuture;
 
   bool _isTransmitting = false;
-  IrTransmissionDiagnosticResult? _result;
+  IrCommandSendResult? _result;
   String? _error;
 
   @override
@@ -249,7 +259,11 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
     });
 
     try {
-      final result = await _diagnosticService.transmitProjectorPowerToggle();
+      final capabilities = await _capabilitiesFuture;
+
+      final result = await _diagnosticService.transmitProjectorPowerToggle(
+        capabilities: capabilities,
+      );
 
       if (!mounted) return;
 
@@ -412,106 +426,102 @@ class _IrDiagnosticsScreenState extends State<IrDiagnosticsScreen> {
       backgroundColor: const Color(0xFF222222),
       body: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildCapabilitiesSection(),
-            const SizedBox(height: 24),
-            const Text(
-              'IR Transmission Test',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'This test loads the InFocus projector profile, '
-              'encodes its POWER_TOGGLE command, and attempts '
-              'to transmit the resulting IR signal.',
-              style: TextStyle(color: Colors.white70),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: _isTransmitting ? null : _transmitTestCommand,
-              icon: _isTransmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(Icons.wifi_tethering),
-              label: Text(
-                _isTransmitting ? 'Transmitting...' : 'Transmit test command',
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF454545),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
-            if (_result != null) ...[
-              const SizedBox(height: 28),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildCapabilitiesSection(),
+              const SizedBox(height: 24),
               const Text(
-                'Transmission Result',
+                'IR Transmission Test',
                 style: TextStyle(
-                  color: Colors.greenAccent,
-                  fontSize: 18,
+                  color: Colors.white,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 12),
-              _buildResultRow(
-                'Command',
-                _result!.commandName,
-              ),
-              _buildResultRow(
-                'Protocol',
-                _result!.protocol,
-              ),
-              _buildResultRow(
-                'Requested frequency',
-                '${_result!.requestedFrequency} Hz',
-              ),
-              _buildResultRow(
-                'Transmitted frequency',
-                '${_result!.transmittedFrequency} Hz',
-              ),
-              _buildResultRow(
-                'Pattern length',
-                '${_result!.patternLength} timings',
-              ),
-              _buildResultRow(
-                'Signal duration',
-                '${_result!.totalDuration} µs',
-              ),
-              const SizedBox(height: 12),
               const Text(
-                'Android accepted the transmission request. '
-                'Actual appliance response has not been verified.',
+                'This test loads the InFocus projector profile, '
+                'encodes its POWER_TOGGLE command, and attempts '
+                'to transmit the resulting IR signal.',
                 style: TextStyle(color: Colors.white70),
               ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 28),
-              const Text(
-                'Transmission Failed',
-                style: TextStyle(
-                  color: Colors.redAccent,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: _isTransmitting ? null : _transmitTestCommand,
+                icon: _isTransmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.wifi_tethering),
+                label: Text(
+                  _isTransmitting ? 'Transmitting...' : 'Transmit test command',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF454545),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
               ),
-              const SizedBox(height: 12),
-              SelectableText(
-                _error!,
-                style: const TextStyle(color: Colors.white),
-              ),
+              if (_result != null) ...[
+                const SizedBox(height: 28),
+                const Text(
+                  'Transmission Result',
+                  style: TextStyle(
+                    color: Colors.greenAccent,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildResultRow(
+                  'Command',
+                  _result!.commandName,
+                ),
+                _buildResultRow(
+                  'Protocol',
+                  _result!.protocol,
+                ),
+                _buildResultRow(
+                  'Requested frequency',
+                  '${_result!.requestedFrequency} Hz',
+                ),
+                _buildResultRow(
+                  'Transmitted frequency',
+                  '${_result!.transmittedFrequency} Hz',
+                ),
+                _buildResultRow(
+                  'Pattern length',
+                  '${_result!.patternLength} timings',
+                ),
+                _buildResultRow(
+                  'Signal duration',
+                  '${_result!.totalDuration} µs',
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 28),
+                const Text(
+                  'Transmission Failed',
+                  style: TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SelectableText(
+                  _error!,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -548,10 +558,10 @@ class BrandScreen extends StatelessWidget {
           }
 
           if (snapshot.hasError) {
-            return Center(
+            return const Center(
               child: Text(
-                'Failed to load brands:\n${snapshot.error}',
-                style: const TextStyle(color: Colors.white),
+                'Could not load brands. Please try again.',
+                style: TextStyle(color: Colors.white),
                 textAlign: TextAlign.center,
               ),
             );
@@ -612,8 +622,9 @@ class BrandScreen extends StatelessWidget {
                       if (!context.mounted) return;
 
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Could not load profiles: $error'),
+                        const SnackBar(
+                          content: Text(
+                              'Could not load profiles. Please try again.'),
                         ),
                       );
                     }
@@ -698,76 +709,6 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-class CommandListScreen extends StatelessWidget {
-  final DeviceProfile profile;
-
-  const CommandListScreen({
-    super.key,
-    required this.profile,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF222222),
-        title: Text(
-          '${profile.brand} Commands',
-          style: const TextStyle(color: Colors.white),
-        ),
-        centerTitle: true,
-      ),
-      backgroundColor: const Color(0xFF222222),
-      body: FutureBuilder<List<IrCommand>>(
-        future: DeviceRepository.instance.getCommands(profile),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Failed to load commands:\n${snapshot.error}',
-                  style: const TextStyle(color: Colors.white),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
-
-          final commands = snapshot.data ?? [];
-
-          return ListView.builder(
-            itemCount: commands.length,
-            itemBuilder: (context, index) {
-              final command = commands[index];
-
-              return ListTile(
-                title: Text(
-                  command.functionName,
-                  style: const TextStyle(color: Colors.white),
-                ),
-                subtitle: Text(
-                  '${command.protocol} | '
-                  'Device: ${command.device} | '
-                  'Subdevice: ${command.subdevice} | '
-                  'Function: ${command.function}',
-                  style: const TextStyle(color: Colors.white70),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-}
-
 class MyDevicesScreen extends StatefulWidget {
   const MyDevicesScreen({super.key});
 
@@ -842,50 +783,35 @@ mixin _IrRemoteActionHandler<T extends StatefulWidget> on State<T> {
     final command = actionMapper.resolve(action);
 
     if (command == null) {
-      _showMessage('Unsupported command: ${action.name}');
+      _showMessage('This command is not available for this device.');
       return;
     }
 
-    setState(() {
-      _isSending = true;
-    });
-
-    _showMessage('Sending ${command.functionName}...');
+    _isSending = true;
 
     try {
-      final result = await actionSender.send(command);
-
-      if (!mounted) return;
-
-      _showMessage(
-        'Android accepted ${result.commandName} '
-        'at ${result.transmittedFrequency} Hz.',
-      );
+      await actionSender.send(command);
     } on PlatformException catch (error) {
       if (!mounted) return;
 
       final message = switch (error.code) {
         'IR_EMITTER_UNAVAILABLE' => 'No usable IR emitter is available.',
         'UNSUPPORTED_IR_FREQUENCY' =>
-          'The device does not support a sufficiently close carrier frequency.',
+          'This device does not support the required IR frequency.',
         'IR_TRANSMISSION_NOT_CONFIRMED' =>
-          'Android did not confirm the transmission.',
-        _ => error.message ?? error.code,
+          'Android could not confirm the transmission.',
+        _ => 'Could not send the command. Please try again.',
       };
 
-      _showMessage('Transmission failed: $message');
-    } on UnsupportedError catch (error) {
+      _showMessage(message);
+    } on UnsupportedError {
       if (!mounted) return;
-      _showMessage('Unsupported protocol: $error');
-    } catch (error) {
+      _showMessage('This command uses an unsupported IR protocol.');
+    } catch (_) {
       if (!mounted) return;
-      _showMessage('Transmission failed: $error');
+      _showMessage('Could not send the command. Please try again.');
     } finally {
-      if (mounted) {
-        setState(() {
-          _isSending = false;
-        });
-      }
+      _isSending = false;
     }
   }
 
@@ -911,7 +837,7 @@ mixin _IrRemoteActionHandler<T extends StatefulWidget> on State<T> {
 
       setState(() {});
     } catch (error) {
-      _showMessage('Could not update favorites: $error');
+      _showMessage('Could not update favorites. Please try again.');
     }
   }
 }
@@ -1025,7 +951,6 @@ class _TVControlScreenState extends State<TVControlScreen>
 
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false, //  back button
         backgroundColor: const Color(0xFF222222), // Set AppBar color
         iconTheme:
             const IconThemeData(color: Colors.white), // Set back button color
@@ -1247,7 +1172,6 @@ class _AirConditionerControlScreenState
 
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false,
         backgroundColor: const Color(0xFF222222),
         title: Text(
           'Control $deviceBrandCombo',
@@ -1438,7 +1362,6 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
 
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false,
         backgroundColor: const Color(0xFF222222),
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text(

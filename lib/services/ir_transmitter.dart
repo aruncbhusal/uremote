@@ -18,7 +18,13 @@ class IrTransmitter {
   ///
   /// A nearby hardware-supported frequency may be used, but only
   /// within the configured relative deviation limit.
-  Future<int> transmit(IrSignal signal) async {
+  ///
+  /// Callers that have already retrieved hardware capabilities may supply
+  /// them to avoid repeating the platform capability query.
+  Future<int> transmit(
+    IrSignal signal, {
+    IrHardwareCapabilities? capabilities,
+  }) async {
     if (!signal.hasValidPattern) {
       throw ArgumentError('Invalid IR signal pattern.');
     }
@@ -29,9 +35,9 @@ class IrTransmitter {
       );
     }
 
-    final capabilities = await _hardwareService.getCapabilities();
+    final hardware = capabilities ?? await _hardwareService.getCapabilities();
 
-    if (!capabilities.serviceAvailable || !capabilities.hasIrEmitter) {
+    if (!hardware.serviceAvailable || !hardware.hasIrEmitter) {
       throw PlatformException(
         code: 'IR_EMITTER_UNAVAILABLE',
         message: 'No usable IR emitter was detected.',
@@ -40,7 +46,7 @@ class IrTransmitter {
 
     final frequency = _selectSupportedFrequency(
       signal.frequency,
-      capabilities.carrierFrequencyRanges,
+      hardware.carrierFrequencyRanges,
     );
 
     if (frequency == null) {
