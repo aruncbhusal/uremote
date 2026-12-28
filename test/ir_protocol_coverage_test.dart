@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uremote/repositories/device_repository.dart';
 import 'package:uremote/services/ir_protocol_encoder.dart';
+import 'package:uremote/models/ir_command.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -72,6 +73,83 @@ void main() {
       isEmpty,
       reason: 'Failed to encode ${failures.length} command(s) '
           'out of $commandCount:\n${failures.join('\n')}',
+    );
+  });
+
+  test('source-verified profiles preserve command identities', () async {
+    Future<List<IrCommand>> loadProfile(
+      String category,
+      String brand,
+      String filename,
+    ) async {
+      final repository = DeviceRepository.instance;
+      final profiles = await repository.getProfiles(category, brand);
+      final profile = profiles.singleWhere((p) => p.filename == filename);
+      return repository.getCommands(profile);
+    }
+
+    final benQ = await loadProfile(
+      'Projector',
+      'BenQ',
+      'BenQ_Universal.csv',
+    );
+
+    expect(
+      benQ.any((command) => command.functionName == 'KEY_BACK'),
+      isFalse,
+    );
+    expect(
+      benQ
+          .singleWhere((command) => command.functionName == 'CURSOR_LEFT')
+          .function,
+      '13',
+    );
+
+    final aoc = await loadProfile(
+      'TV',
+      'AOC',
+      'AOC_Universal.csv',
+    );
+
+    expect(
+      aoc.where((command) => [
+            'KEY_VOLUME_UP',
+            'KEY_VOLUME_DOWN',
+            'KEY_CHANNEL_UP',
+            'KEY_CHANNEL_DOWN',
+          ].contains(command.functionName)),
+      isEmpty,
+    );
+
+    expect(
+      aoc
+          .singleWhere((command) => command.functionName == 'PLUSMINUS')
+          .function,
+      '75',
+    );
+
+    final nec = await loadProfile(
+      'Projector',
+      'NEC',
+      'NEC_Professional.csv',
+    );
+
+    expect(nec, isNotEmpty);
+    expect(nec.every((command) => command.protocol == 'NEC1'), isTrue);
+    expect(
+      nec.map((command) => command.function).toSet(),
+      hasLength(nec.length),
+    );
+
+    expect(
+      nec.any((command) => [
+            'POWER_OFF',
+            'KEY_DISPLAY',
+            'KEY_ENTER',
+            'SOUND_MUTE',
+            'PICTURE_MUTE',
+          ].contains(command.functionName)),
+      isFalse,
     );
   });
 }
