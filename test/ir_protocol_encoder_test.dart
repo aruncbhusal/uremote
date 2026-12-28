@@ -667,7 +667,7 @@ void main() {
       expect(decodeManchesterBits(levels, 16, 6), 12);
     });
 
-    test('toggles between successive key presses for the same device', () {
+    test('toggles after successful transmission is committed', () {
       final rc5Encoder = IrProtocolEncoder();
 
       const command = IrCommand(
@@ -679,18 +679,29 @@ void main() {
       );
 
       final first = rc5Encoder.encode(command);
-      final second = rc5Encoder.encode(command);
+      final repeatedBeforeCommit = rc5Encoder.encode(command);
 
       final firstLevels = [
         false,
         ...expandSignalLevels(first.pattern, 889),
       ];
+      final repeatedLevels = [
+        false,
+        ...expandSignalLevels(repeatedBeforeCommit.pattern, 889),
+      ];
+
+      // Encoding alone must not advance the toggle.
+      expect(decodeManchesterBits(firstLevels, 4, 1), 0);
+      expect(decodeManchesterBits(repeatedLevels, 4, 1), 0);
+
+      rc5Encoder.commitSuccessfulTransmission(command);
+
+      final second = rc5Encoder.encode(command);
       final secondLevels = [
         false,
         ...expandSignalLevels(second.pattern, 889),
       ];
 
-      expect(decodeManchesterBits(firstLevels, 4, 1), 0);
       expect(decodeManchesterBits(secondLevels, 4, 1), 1);
     });
 
@@ -713,6 +724,16 @@ void main() {
       final rc5Encoder = IrProtocolEncoder();
 
       final first = rc5Encoder.encode(
+        const IrCommand(
+          functionName: 'POWER',
+          protocol: 'RC5',
+          device: '29',
+          subdevice: '-1',
+          function: '12',
+        ),
+      );
+
+      rc5Encoder.commitSuccessfulTransmission(
         const IrCommand(
           functionName: 'POWER',
           protocol: 'RC5',
@@ -806,7 +827,7 @@ void main() {
           12);
     });
 
-    test('toggles between successive key presses for the same device', () {
+    test('toggles after successful transmission is committed', () {
       final rc6Encoder = IrProtocolEncoder();
 
       const command = IrCommand(
@@ -818,13 +839,22 @@ void main() {
       );
 
       final first = rc6Encoder.encode(command);
-      final second = rc6Encoder.encode(command);
+      final repeatedBeforeCommit = rc6Encoder.encode(command);
 
       final firstLevels = expandSignalLevels(first.pattern, 444);
+      final repeatedLevels = expandSignalLevels(
+        repeatedBeforeCommit.pattern,
+        444,
+      );
+
+      expect(firstLevels[16], isFalse);
+      expect(repeatedLevels[16], isFalse);
+
+      rc6Encoder.commitSuccessfulTransmission(command);
+
+      final second = rc6Encoder.encode(command);
       final secondLevels = expandSignalLevels(second.pattern, 444);
 
-      // Toggle 0 starts with space; toggle 1 starts with mark.
-      expect(firstLevels[16], isFalse);
       expect(secondLevels[16], isTrue);
     });
 

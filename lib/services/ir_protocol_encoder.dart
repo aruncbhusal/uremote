@@ -2,18 +2,30 @@ import '../models/ir_command.dart';
 import '../models/ir_signal.dart';
 
 class IrProtocolEncoder {
-  // RC5/RC6 toggle state persists across encoder instances for this app session.
-  // The first frame for a device uses toggle=0; subsequent key presses alternate.
+  // Last successfully transmitted toggle value, shared across encoder
+  // instances for the lifetime of the app process.
   static final Map<String, int> _toggleStates = {};
 
-  int _nextToggle(String protocol, IrCommand command) {
-    final key =
-        '$protocol:${command.device.trim()}:${command.subdevice.trim()}';
-    final previous = _toggleStates[key];
-    final next = previous == null ? 0 : previous ^ 1;
+  String _toggleKey(String protocol, IrCommand command) {
+    return '$protocol:${command.device.trim()}:${command.subdevice.trim()}';
+  }
 
-    _toggleStates[key] = next;
-    return next;
+  int _currentToggle(String protocol, IrCommand command) {
+    return _toggleStates[_toggleKey(protocol, command)] ?? 0;
+  }
+
+  /// Records a toggle value only after the corresponding transmission succeeds.
+  ///
+  /// Call this only after IrTransmitter.transmit completes successfully.
+  void commitSuccessfulTransmission(IrCommand command) {
+    final protocol = _normalizeProtocol(command.protocol);
+
+    if (protocol != 'RC5' && protocol != 'RC6') {
+      return;
+    }
+
+    final key = _toggleKey(protocol, command);
+    _toggleStates[key] = (_toggleStates[key] ?? 0) ^ 1;
   }
 
   static const Set<String> supportedProtocols = {
@@ -484,7 +496,7 @@ class IrProtocolEncoder {
     _requireNoSubdevice(command.subdevice, 'RC5');
 
     const unit = 889;
-    final toggle = _nextToggle('RC5', command);
+    final toggle = _currentToggle('RC5', command);
 
     // Standard RC5 uses S1=1. S2 is the field bit:
     // 1 for commands 0-63, 0 for extended commands 64-127.
@@ -547,7 +559,7 @@ class IrProtocolEncoder {
     _requireNoSubdevice(command.subdevice, 'RC6');
 
     const unit = 444;
-    final toggle = _nextToggle('RC6', command);
+    final toggle = _currentToggle('RC6', command);
 
     // RC6 Mode 0 leader: 6T mark followed by 2T space.
     final pattern = <int>[
