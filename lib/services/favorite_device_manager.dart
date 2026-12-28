@@ -56,12 +56,12 @@ class FavoriteDeviceManager {
           filename: filename,
         );
 
-        // Reject malformed or inconsistent persisted records.
+        // Reject records whose stored path does not match the profile fields.
         if (profile.assetPath != assetPath) continue;
 
         _favorites[profile.assetPath] = profile;
       } catch (_) {
-        // Ignore malformed persisted entries.
+        // Skip malformed records and continue loading the remaining favorites.
       }
     }
   }

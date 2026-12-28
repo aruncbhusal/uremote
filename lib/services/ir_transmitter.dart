@@ -18,9 +18,6 @@ class IrTransmitter {
   ///
   /// A nearby hardware-supported frequency may be used, but only
   /// within the configured relative deviation limit.
-  ///
-  /// Callers that have already retrieved hardware capabilities may supply
-  /// them to avoid repeating the platform capability query.
   Future<int> transmit(
     IrSignal signal, {
     IrHardwareCapabilities? capabilities,

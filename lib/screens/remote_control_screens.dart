@@ -188,12 +188,11 @@ class _TVControlScreenState extends State<TVControlScreen>
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF222222), // Set AppBar color
-        iconTheme:
-            const IconThemeData(color: Colors.white), // Set back button color
+        backgroundColor: const Color(0xFF222222),
+        iconTheme: const IconThemeData(color: Colors.white),
         title: Text(
-          'Control $deviceBrandCombo', // Display deviceName and brand in title
-          style: const TextStyle(color: Colors.white), // Set AppBar text color
+          'Control $deviceBrandCombo',
+          style: const TextStyle(color: Colors.white),
         ),
         centerTitle: true,
         actions: [
@@ -448,8 +447,6 @@ class _AirConditionerControlScreenState
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               const SizedBox(height: 20.0),
-
-              // Power
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -461,10 +458,7 @@ class _AirConditionerControlScreenState
                   ),
                 ],
               ),
-
               const SizedBox(height: 20.0),
-
-              // Mode, Set, Temperature, Fan and OK
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -527,20 +521,14 @@ class _AirConditionerControlScreenState
                   ),
                 ],
               ),
-
               const SizedBox(height: 20.0),
-
-              // Timer controls
               _buildTimerControls(
                 widget.mapper,
                 buttonWidth,
                 buttonHeight,
                 _handleAction,
               ),
-
               const SizedBox(height: 20.0),
-
-              // Swing controls
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -636,7 +624,6 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                // Power, volume and navigation controls
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
@@ -705,7 +692,6 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
                     ),
                   ],
                 ),
-
                 if ([
                   RemoteAction.up,
                   RemoteAction.down,
@@ -740,8 +726,6 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
                   ),
                   const SizedBox(height: 20.0),
                 ],
-
-                // Menu and Source
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20.0),
                   child: Row(
@@ -772,7 +756,6 @@ class _ProjectorControlScreenState extends State<ProjectorControlScreen>
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 20.0),
                 _buildOptionalActionControls(
                   widget.mapper,

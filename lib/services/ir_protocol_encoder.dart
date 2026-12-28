@@ -14,9 +14,7 @@ class IrProtocolEncoder {
     return _toggleStates[_toggleKey(protocol, command)] ?? 0;
   }
 
-  /// Records a toggle value only after the corresponding transmission succeeds.
-  ///
-  /// Call this only after IrTransmitter.transmit completes successfully.
+  /// Advances RC5/RC6 toggle state after a successful transmission.
   void commitSuccessfulTransmission(IrCommand command) {
     final protocol = _normalizeProtocol(command.protocol);
 
@@ -52,17 +50,15 @@ class IrProtocolEncoder {
 
   /// Converts an IRDB command into a timed IR signal.
   ///
-  /// NEC1 uses the same initial frame as NEC. Its special hold-repeat frame
-  /// is not implemented; commands are sent as one-shot taps.
+  /// NEC1 hold repeats, Aiwa ditto repeats, and JVC headerless repeats
+  /// are not implemented. Commands use one-shot transmission; Sony SIRC
+  /// emits three complete frames at 45 ms start-to-start intervals.
   ///
-  /// Aiwa ditto repeats and JVC headerless repeats are also not implemented.
-  /// Sony SIRC sends three complete frames at 45 ms start-to-start intervals.
+  /// Apple IRDB mapping: device/subdevice represent D/S, while function
+  /// stores the 8-bit remote ID I. The 7-bit F field is fixed to zero.
   ///
-  /// Apple IRDB mapping: device/subdevice are the Apple D/S bytes;
-  /// function is the 8-bit remote ID I. The 7-bit F field is zero.
-  ///
-  /// RC5 and RC6 maintain per-device toggle state across key presses.
-  /// Held-key repeat sequences are not implemented.
+  /// RC5 and RC6 maintain per-device toggle state. Held-key repeat
+  /// sequences are not implemented.
   IrSignal encode(IrCommand command) {
     final protocol = _normalizeProtocol(command.protocol);
 
@@ -194,8 +190,8 @@ class IrProtocolEncoder {
 
     for (var frame = 0; frame < 3; frame++) {
       pattern
-        ..add(unit * 4) // Start mark.
-        ..add(unit); // Start space.
+        ..add(unit * 4)
+        ..add(unit);
 
       var frameDuration = unit * 5;
 
@@ -213,8 +209,7 @@ class IrProtocolEncoder {
       }
 
       if (frame < 2) {
-        // Account for the omitted final 600 us bit space so that the
-        // next frame's leading mark starts exactly 45 ms after this one.
+        // Account for the omitted final 600 us bit space (45 ms)
         pattern.add(frameInterval - frameDuration + unit);
       }
     }
@@ -276,8 +271,7 @@ class IrProtocolEncoder {
       unit * 4,
     ];
 
-    // Panasonic 48-bit frame:
-    // OEM1=2, OEM2=32, D, S, F, XOR checksum. Bytes are LSB-first.
+    // Panasonic 48-bit frame: OEM1=2, OEM2=32, D, S, F, XOR checksum, LSB-first.
     for (final byte in [2, 32, device, subdevice, function, checksum]) {
       _appendBits(
         pattern,
@@ -337,8 +331,7 @@ class IrProtocolEncoder {
       0xFF,
     );
 
-    // Standard Apple remote layout:
-    // D:8, S:8, C:1, F:7, I:8.
+    // Standard Apple remote layout: D:8, S:8, C:1, F:7, I:8.
     // This IRDB mapping uses F=0 and stores I in the function column.
     const functionField = 0;
     final parity =
@@ -498,8 +491,7 @@ class IrProtocolEncoder {
     const unit = 889;
     final toggle = _currentToggle('RC5', command);
 
-    // Standard RC5 uses S1=1. S2 is the field bit:
-    // 1 for commands 0-63, 0 for extended commands 64-127.
+    // Standard RC5 uses S1=1. S2 is field bit: 1 (commands 0-63), 0 (extended 64-127).
     final fieldBit = commandValue < 0x40 ? 1 : 0;
     final commandBits = commandValue & 0x3F;
 
@@ -517,8 +509,7 @@ class IrProtocolEncoder {
       bits.add((commandBits >> bit) & 1);
     }
 
-    // RC5 Manchester encoding:
-    // 0 = mark, space; 1 = space, mark.
+    // RC5 Manchester encoding: 0 = mark, space; 1 = space, mark.
     final halfBits = <bool>[];
 
     for (final bit in bits) {
@@ -533,8 +524,7 @@ class IrProtocolEncoder {
       }
     }
 
-    // The first start bit begins with an idle half-bit. ConsumerIrManager
-    // patterns must start with a mark, so omit that leading idle interval.
+    // The first start bit begins with idle half-bit so omit that leading idle interval.
     while (halfBits.isNotEmpty && !halfBits.first) {
       halfBits.removeAt(0);
     }
@@ -591,8 +581,8 @@ class IrProtocolEncoder {
       _appendManchesterBit(pattern, (function >> bit) & 1, unit);
     }
 
-    // The trailing signal-free interval is implicit. Remove the final
-    // space if the last data bit ended with one.
+    // The trailing signal-free interval is implicit.
+    // Remove space if the last data bit ended with one.
     if (pattern.length.isEven) {
       pattern.removeLast();
     }
@@ -609,9 +599,7 @@ class IrProtocolEncoder {
     final pattern = <int>[];
 
     // Sharp sends two halves:
-    // D:5, F:8, 1:2, stop mark, gap
-    // D:5, ~F:8, 2:2, stop mark, gap
-    //
+    // D:5, F:8, 1:2, stop mark, gap ; D:5, ~F:8, 2:2, stop mark, gap
     // Data fields are transmitted LSB-first.
     _appendSharpHalf(
       pattern,
@@ -706,8 +694,8 @@ class IrProtocolEncoder {
       return;
     }
 
-    // An odd-length pattern ends with a mark; an even-length one ends
-    // with a space. Merge adjacent intervals of the same level.
+    // An odd-length pattern ends with a mark; an even-length one ends with a space.
+    // Merge adjacent intervals of the same level.
     final lastIsMark = pattern.length.isOdd;
 
     if (lastIsMark == isMark) {
