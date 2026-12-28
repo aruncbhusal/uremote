@@ -8,6 +8,7 @@ enum RemoteAction {
   volumeUp,
   volumeDown,
   mute,
+  pictureMute,
 
   channelUp,
   channelDown,
@@ -69,12 +70,8 @@ class RemoteCommandMapper {
       'POWER_TOGGLE_MONITOR',
       'ON/OFF',
     ],
-    RemoteAction.powerOn: [
-      'POWER_ON',
-    ],
-    RemoteAction.powerOff: [
-      'POWER_OFF',
-    ],
+    RemoteAction.powerOn: ['POWER_ON'],
+    RemoteAction.powerOff: ['POWER_OFF'],
     RemoteAction.volumeUp: [
       'VOLUME_UP',
       'KEY_VOLUME_UP',
@@ -91,9 +88,13 @@ class RemoteCommandMapper {
       'KEY_MUTE',
       'MUTE',
       'AUDIO_MUTE',
+      'AV_MUTE',
       'SOUND_MUTE',
       'MUTE_AUDIO',
       'KEY_MUTE_ALT',
+    ],
+    RemoteAction.pictureMute: [
+      'PICTURE_MUTE',
     ],
     RemoteAction.channelUp: [
       'CHANNEL_UP',
@@ -123,30 +124,12 @@ class RemoteCommandMapper {
       'BACK_RETURN',
       'KEY_ESC',
     ],
-    RemoteAction.exit: [
-      'KEY_EXIT',
-      'EXIT',
-    ],
-    RemoteAction.home: [
-      'KEY_HOME',
-      'KEY_SMART_HUB',
-    ],
-    RemoteAction.up: [
-      'CURSOR_UP',
-      'KEY_UP',
-    ],
-    RemoteAction.down: [
-      'CURSOR_DOWN',
-      'KEY_DOWN',
-    ],
-    RemoteAction.left: [
-      'CURSOR_LEFT',
-      'KEY_LEFT',
-    ],
-    RemoteAction.right: [
-      'CURSOR_RIGHT',
-      'KEY_RIGHT',
-    ],
+    RemoteAction.exit: ['KEY_EXIT', 'EXIT'],
+    RemoteAction.home: ['KEY_HOME', 'KEY_SMART_HUB'],
+    RemoteAction.up: ['CURSOR_UP', 'KEY_UP'],
+    RemoteAction.down: ['CURSOR_DOWN', 'KEY_DOWN'],
+    RemoteAction.left: ['CURSOR_LEFT', 'KEY_LEFT'],
+    RemoteAction.right: ['CURSOR_RIGHT', 'KEY_RIGHT'],
     RemoteAction.source: [
       'INPUT_SOURCE',
       'INPUT_CYCLE',
@@ -161,26 +144,15 @@ class RemoteCommandMapper {
       'INFO_DISPLAY',
       'KEY_DISPLAY',
     ],
-    RemoteAction.guide: [
-      'KEY_GUIDE',
-      'GUIDE',
-    ],
-    RemoteAction.play: [
-      'KEY_PLAY',
-      'PLAY',
-    ],
-    RemoteAction.pause: [
-      'KEY_PAUSE',
-    ],
+    RemoteAction.guide: ['KEY_GUIDE', 'GUIDE'],
+    RemoteAction.play: ['KEY_PLAY', 'PLAY'],
+    RemoteAction.pause: ['KEY_PAUSE', 'PAUSE'],
     RemoteAction.playPause: [
       'PLAY_PAUSE',
       'KEY_SELECT_PLAY_PAUSE',
       'KEY_PLAY_PAUSE_ALT',
     ],
-    RemoteAction.stop: [
-      'KEY_STOP',
-      'STOP',
-    ],
+    RemoteAction.stop: ['KEY_STOP', 'STOP'],
     RemoteAction.rewind: [
       'KEY_REWIND',
       'REWIND',
@@ -203,76 +175,38 @@ class RemoteCommandMapper {
       'TEMP_MINUS',
       'TEMPERATURE_DOWN',
     ],
-    RemoteAction.mode: [
-      'MODE',
-      'COOL',
-    ],
-    RemoteAction.fanSpeed: [
-      'FAN SPEED',
-      'FAN_SPEED',
-      'FAN',
-    ],
-    RemoteAction.swing: [
-      'AIR SWING',
-      'AIR_SWING',
-      'SWING',
-    ],
-    RemoteAction.timerOn: [
-      'TIMER START',
-      'TIMER ON',
-    ],
-    RemoteAction.timerOff: [
-      'TIMER STOP',
-      'TIMER OFF',
-    ],
-    RemoteAction.timerToggle: [
-      'TIMER ON/OFF',
-    ],
-    RemoteAction.timer: [
-      'TIMER',
-    ],
+    RemoteAction.mode: ['MODE', 'COOL'],
+    RemoteAction.fanSpeed: ['FAN SPEED', 'FAN_SPEED', 'FAN'],
+    RemoteAction.swing: ['AIR SWING', 'AIR_SWING', 'SWING'],
+    RemoteAction.timerOn: ['TIMER START', 'TIMER ON'],
+    RemoteAction.timerOff: ['TIMER STOP', 'TIMER OFF'],
+    RemoteAction.timerToggle: ['TIMER ON/OFF'],
+    RemoteAction.timer: ['TIMER'],
     RemoteAction.sleep: [
       'SLEEP',
       'SLEEP_TIMER',
+      'KEY_SLEEP',
     ],
-    RemoteAction.freeze: [
-      'KEY_FREEZE',
-      'FREEZE',
-    ],
+    RemoteAction.freeze: ['KEY_FREEZE', 'FREEZE'],
     RemoteAction.aspectRatio: [
       'ASPECT_RATIO',
       'ASPECT_16_9',
       'ASPECT_4_3',
       'ASPECT_NATIVE',
+      'WIDE',
+      'WIDE_MODE',
+      'SCREEN_NORMAL',
+      'SCREEN_FULL',
+      'KEY_WIDE_ASPECT',
     ],
-    RemoteAction.brightnessUp: [
-      'BRIGHTNESS_UP',
-      'BRIGHT_UP',
-    ],
-    RemoteAction.brightnessDown: [
-      'BRIGHTNESS_DOWN',
-      'BRIGHT_DOWN',
-    ],
-    RemoteAction.contrastUp: [
-      'CONTRAST_UP',
-    ],
-    RemoteAction.contrastDown: [
-      'CONTRAST_DOWN',
-    ],
-    RemoteAction.zoomIn: [
-      'ZOOM_IN',
-      'ZOOM_PLUS',
-    ],
-    RemoteAction.zoomOut: [
-      'ZOOM_OUT',
-      'ZOOM_MINUS',
-    ],
-    RemoteAction.focusNear: [
-      'FOCUS_NEAR',
-    ],
-    RemoteAction.focusFar: [
-      'FOCUS_FAR',
-    ],
+    RemoteAction.brightnessUp: ['BRIGHTNESS_UP', 'BRIGHT_UP'],
+    RemoteAction.brightnessDown: ['BRIGHTNESS_DOWN', 'BRIGHT_DOWN'],
+    RemoteAction.contrastUp: ['CONTRAST_UP'],
+    RemoteAction.contrastDown: ['CONTRAST_DOWN'],
+    RemoteAction.zoomIn: ['ZOOM_IN', 'ZOOM_PLUS'],
+    RemoteAction.zoomOut: ['ZOOM_OUT', 'ZOOM_MINUS'],
+    RemoteAction.focusNear: ['FOCUS_NEAR'],
+    RemoteAction.focusFar: ['FOCUS_FAR'],
     RemoteAction.autoAdjust: [
       'AUTO_ADJUST',
       'AUTO_IMAGE',
@@ -321,15 +255,10 @@ class RemoteCommandMapper {
         .replaceAll(RegExp(r'^_+|_+$'), '');
   }
 
-  IrCommand? resolve(RemoteAction action) {
-    return _commands[action];
-  }
+  IrCommand? resolve(RemoteAction action) => _commands[action];
 
-  bool supports(RemoteAction action) {
-    return _commands.containsKey(action);
-  }
+  bool supports(RemoteAction action) => _commands.containsKey(action);
 
-  Map<RemoteAction, IrCommand> get availableCommands {
-    return Map.unmodifiable(_commands);
-  }
+  Map<RemoteAction, IrCommand> get availableCommands =>
+      Map.unmodifiable(_commands);
 }

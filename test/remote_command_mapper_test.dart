@@ -141,5 +141,56 @@ void main() {
       expect(mapper.supports(RemoteAction.timerOff), isFalse);
       expect(mapper.supports(RemoteAction.timer), isTrue);
     });
+
+    test('maps TV aspect ratio and sleep aliases', () {
+      final mapper = RemoteCommandMapper([
+        command('WIDE_MODE'),
+        command('KEY_SLEEP'),
+      ]);
+
+      expect(
+        mapper.resolve(RemoteAction.aspectRatio)?.functionName,
+        'WIDE_MODE',
+      );
+      expect(
+        mapper.resolve(RemoteAction.sleep)?.functionName,
+        'KEY_SLEEP',
+      );
+    });
+
+    test('keeps picture mute separate from audio mute', () {
+      final mapper = RemoteCommandMapper([
+        command('AUDIO_MUTE'),
+        command('PICTURE_MUTE'),
+      ]);
+
+      expect(
+        mapper.resolve(RemoteAction.mute)?.functionName,
+        'AUDIO_MUTE',
+      );
+      expect(
+        mapper.resolve(RemoteAction.pictureMute)?.functionName,
+        'PICTURE_MUTE',
+      );
+    });
+
+    test('maps projector-specific controls independently', () {
+      final mapper = RemoteCommandMapper([
+        command('FREEZE'),
+        command('BLANK_SCREEN'),
+        command('AUTO_ADJUST'),
+        command('ZOOM_IN'),
+        command('FOCUS_NEAR'),
+      ]);
+
+      expect(mapper.supports(RemoteAction.freeze), isTrue);
+      expect(mapper.supports(RemoteAction.blankScreen), isTrue);
+      expect(mapper.supports(RemoteAction.autoAdjust), isTrue);
+      expect(mapper.supports(RemoteAction.zoomIn), isTrue);
+      expect(mapper.supports(RemoteAction.focusNear), isTrue);
+
+      expect(mapper.supports(RemoteAction.play), isFalse);
+      expect(mapper.supports(RemoteAction.rewind), isFalse);
+    });
   });
 }
