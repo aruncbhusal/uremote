@@ -1,4 +1,3 @@
-
 functionname,protocol,device,subdevice,function
 KEY_R,NEC1,24,247,0
 KEY_B,NEC1,24,247,2
